@@ -1,5 +1,5 @@
 /* Kuka huijaa? – offline-tuki. Vaihda VERSIO aina kun peliä päivitetään. */
-const VERSIO = "kh-2026-12-05a";
+const VERSIO = "kh-2026-12-05b";
 const TIEDOSTOT = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-180.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSIO).then(c => c.addAll(TIEDOSTOT)).then(() => self.skipWaiting()));

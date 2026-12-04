@@ -511,7 +511,7 @@ const hosted=()=>/github\.io$|^localhost$|^127\./.test(location.hostname||"");
 function installHTML(){
   if(instHide||standalone()||!hosted())return "";
   if(instEv)return `<div class="panel" style="margin:0 0 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><p style="margin:0;font-weight:700">Asenna peli puhelimeen. Toimii myös ilman nettiä.</p><div class="btnrow"><button class="btn sm" data-act="install">Asenna</button><button class="lnk" data-act="insthide">Ei nyt</button></div></div>`;
-  if(ios())return `<div class="panel" style="margin:0 0 16px"><p style="margin:0"><b>Asenna iPhoneen:</b> paina Safarin jakopainiketta (neliö ja nuoli ylös) ja valitse <b>Lisää Koti-valikkoon</b>.</p><button class="lnk" data-act="insthide">Piilota</button></div>`;
+  if(ios())return `<div class="panel" style="margin:0 0 16px"><p style="margin:0"><b>Asenna iPhoneen:</b> paina Safarin jakopainiketta (neliö ja nuoli ylös; uusimmissa iPhoneissa ensin <b>•••</b> ja sitten <b>Jaa</b>) ja valitse <b>Lisää Koti-valikkoon</b>.</p><button class="lnk" data-act="insthide">Piilota</button></div>`;
   return "";
 }
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEv=e;if(S.view==="setup"&&!(document.activeElement&&document.activeElement.id==="pname"))render()});
