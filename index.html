@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kuka huijaa?</title>
+<meta name="theme-color" content="#e3392e">
+<meta name="description" content="Seurapeli 3–20 pelaajalle yhdellä puhelimella: löydä huijari.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kuka huijaa?">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a loud party game for friends around one phone
+   IDEA a police line-up: suspects stand in front of a height wall, one wears a disguise
+   PICTURE the line-up of the group's own characters; the secret card stamped "Salainen"
+   COLOUR tomato red ground, lemon wall, white sticker panels, near-black ink; fixed palette in both themes
+   TYPE Archivo Black for names and words, Rubik for everything else
+   LAYOUT one centred column up to 640px; line-up on top, panels below, start button pinned to the bottom */
+:root{color-scheme:light;--bg:#e3392e;--deep:#c92f28;--ink:#1b1220;--paper:#fff;--wall:#ffd400;--soft:#fff3f1;--muted:#5e4b55}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font:inherit;color:inherit}
+.wrap{max-width:640px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-left,0px)) 130px max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px}
+h1{font:400 clamp(34px,9vw,50px)/1.05 'Archivo Black',Impact,sans-serif;letter-spacing:-.02em;color:#fff;margin:0}
+.sub{color:#fff;margin:4px 0 0;font-weight:500}
+h2{font:400 21px/1.15 'Archivo Black',Impact,sans-serif;margin:0 0 12px;letter-spacing:-.01em}
+.lineup{position:relative;height:250px;background-color:var(--wall);background-image:linear-gradient(to top,rgba(27,18,32,.22) 0 2px,transparent 2px);background-size:100% 40px;background-position:0 bottom 47px;border:3px solid var(--ink);border-radius:20px;overflow:hidden;box-shadow:0 6px 0 var(--ink)}
+.lineup .tk{position:absolute;left:8px;font:700 12px Rubik;color:rgba(27,18,32,.6)}
+.lineup .row{position:absolute;inset:0 0 0 40px;display:flex;align-items:flex-end;gap:2px;overflow-x:auto;padding-right:10px;scrollbar-width:none}
+.lineup.empty{display:grid;place-items:center;padding:20px 20px 20px 52px;text-align:center;font-weight:700}
+.sus{margin:0;flex:0 0 auto;width:82px;display:flex;flex-direction:column;align-items:center}
+.sus svg{display:block;height:100%;width:auto}
+.sus figcaption{width:100%;height:46px;background:var(--ink);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;padding:2px 4px;border-radius:6px 6px 0 0}
+.sus figcaption b{font:400 13px 'Archivo Black',sans-serif;color:var(--wall)}
+.sus figcaption span{font-size:13px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lineup.many .sus{width:64px}
+.panel{background:var(--paper);border:3px solid var(--ink);border-radius:20px;box-shadow:0 5px 0 var(--ink);padding:18px;margin-top:16px}
+.panel p{margin:0 0 10px}
+.muted{color:var(--muted);font-size:15px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:10px 18px;border:3px solid var(--ink);border-radius:14px;background:var(--wall);font-weight:800;font-size:18px;box-shadow:0 4px 0 var(--ink);cursor:pointer;text-align:center;transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn.dark{background:var(--ink);color:#fff;box-shadow:0 4px 0 #000}
+.btn.white{background:#fff}
+.btn.sm{min-height:44px;font-size:16px;padding:6px 14px}
+.btn.wide{width:100%}
+button:focus-visible,input:focus-visible,textarea:focus-visible,.card:focus-visible{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 6px var(--ink)}
+.add{display:flex;gap:8px}
+.add input{flex:1;min-height:52px;border:3px solid var(--ink);border-radius:14px;padding:8px 14px;font-size:17px;background:#fff}
+.plist{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding:0;list-style:none}
+.plist li{display:flex;align-items:center;gap:4px;border:2px solid var(--ink);border-radius:999px;padding:3px 3px 3px 12px;font-weight:700}
+.plist li i{width:14px;height:14px;border-radius:50%;flex:none;border:2px solid var(--ink)}
+.x{width:38px;height:38px;border:0;border-radius:50%;background:transparent;font-size:22px;line-height:1;cursor:pointer}
+.x:hover{background:var(--soft)}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.mode{border:3px solid var(--ink);border-radius:16px;background:#fff;padding:12px;text-align:left;cursor:pointer;min-height:44px}
+.mode b{display:block;font:400 17px/1.15 'Archivo Black',sans-serif;margin-bottom:4px}
+.mode span{font-size:14px;line-height:1.35;display:block;color:var(--muted)}
+.mode[aria-pressed=true]{background:var(--ink);color:#fff}
+.mode[aria-pressed=true] span{color:#e8dde2}
+.stepper{display:flex;align-items:center;gap:14px}
+.stepper output{font:400 34px 'Archivo Black',sans-serif;min-width:1.4em;text-align:center}
+.rbtn{width:52px;height:52px;border:3px solid var(--ink);border-radius:50%;background:var(--wall);font-size:26px;font-weight:800;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+.rbtn:disabled{opacity:.4}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--ink);border-radius:999px;padding:7px 13px;background:#fff;font-weight:600;font-size:15px;min-height:44px;cursor:pointer}
+.chip small{font-weight:500;opacity:.65;margin-left:4px}
+.chip[aria-pressed=true]{background:var(--ink);color:#fff}
+.rowline{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.links{display:flex;gap:6px}
+.lnk{border:0;background:none;font-weight:700;text-decoration:underline;cursor:pointer;min-height:44px;padding:0 6px}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:2px solid var(--soft)}
+.opt:first-of-type{border-top:0}
+.opt div b{display:block}
+.sw{appearance:none;-webkit-appearance:none;flex:none;width:58px;height:34px;border:3px solid var(--ink);border-radius:999px;background:#fff;position:relative;cursor:pointer;margin:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--ink);transition:left .15s}
+.sw:checked{background:var(--wall)}
+.sw:checked::after{left:27px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.custom input,.custom textarea{width:100%;border:3px solid var(--ink);border-radius:14px;padding:10px 12px;font-size:16px;background:#fff;margin-bottom:8px}
+.custom textarea{min-height:110px;resize:vertical}
+details.panel summary{font:400 21px 'Archivo Black',sans-serif;cursor:pointer;min-height:32px}
+details.panel ol,details.panel ul{padding-left:22px;margin:10px 0}
+details.panel li{margin-bottom:6px}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:22px 16px calc(14px + env(safe-area-inset-bottom,0px));background:linear-gradient(rgba(227,57,46,0),var(--bg) 40%);z-index:5}
+.bar .in{max-width:608px;margin:0 auto;display:flex;gap:10px}
+.bar .btn{flex:1}
+.stage{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;justify-content:center;padding:22px max(16px,env(safe-area-inset-left,0px)) 30px max(16px,env(safe-area-inset-right,0px));gap:16px}
+.dots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.dots i{width:12px;height:12px;border-radius:50%;border:2px solid #fff}
+.dots i.on{background:#fff}
+.big{background:#fff;border:3px solid var(--ink);border-radius:24px;box-shadow:0 8px 0 var(--ink);padding:22px;text-align:center}
+.big .av{height:170px;display:flex;justify-content:center}
+.big .av svg{height:100%;width:auto}
+.who{font:400 clamp(34px,10vw,54px)/1.05 'Archivo Black',sans-serif;letter-spacing:-.02em;margin:8px 0 4px;overflow-wrap:anywhere}
+.card{position:relative;min-height:360px;background:#fff;border:3px solid var(--ink);border-radius:24px;box-shadow:0 8px 0 var(--ink);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;cursor:pointer;overflow:hidden}
+.cover,.reveal{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+.cover{background:repeating-linear-gradient(-45deg,var(--wall) 0 26px,#ffe55c 26px 52px)}
+.cover p{margin:18px 0 0;background:#fff;border:2px solid var(--ink);border-radius:12px;padding:10px 14px}
+.stamp{font:400 clamp(30px,9vw,44px) 'Archivo Black',sans-serif;color:var(--bg);border:5px solid var(--bg);border-radius:12px;padding:4px 16px;transform:rotate(-8deg);background:rgba(255,255,255,.75)}
+.reveal{visibility:hidden}
+.card.open .cover{visibility:hidden}
+.card.open .reveal{visibility:visible}
+.reveal .lab{font-weight:700;color:var(--muted);margin:0}
+.reveal h3{font:400 clamp(36px,11vw,60px)/1.05 'Archivo Black',sans-serif;letter-spacing:-.02em;margin:10px 0;overflow-wrap:anywhere;hyphens:auto}
+.reveal h3.qq{font-size:clamp(24px,6.5vw,34px);line-height:1.15}
+.reveal p{margin:6px 0 0;max-width:30em}
+.reveal.imp{background:var(--ink);color:#fff}
+.reveal.imp .av{height:150px}
+.reveal.imp .av svg{height:100%;width:auto}
+.reveal.imp h3{color:var(--wall)}
+.playhead{display:flex;align-items:center;gap:14px;text-align:left}
+.playhead .av{height:110px;flex:none}
+.playhead .av svg{height:100%;width:auto}
+.timer{display:flex;flex-direction:column;align-items:center;gap:12px}
+.ring{position:relative;width:min(62vw,220px);aspect-ratio:1}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font:400 clamp(36px,10vw,50px) 'Archivo Black',sans-serif;font-variant-numeric:tabular-nums}
+.ring.end b{color:var(--bg)}
+.btnrow{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.qbox{background:var(--soft);border:2px dashed var(--ink);border-radius:14px;padding:12px;margin-top:10px;font-weight:700}
+.vote{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.vbtn{border:3px solid var(--ink);border-radius:16px;background:#fff;padding:8px 6px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;font-weight:700;min-height:44px}
+.vbtn svg{height:84px;width:auto}
+.vbtn span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vbtn[aria-pressed=true]{background:var(--wall);box-shadow:0 0 0 4px var(--ink)}
+.vbtn.none{justify-content:center;font-size:15px}
+.verdict{font:400 clamp(30px,8.5vw,46px)/1.05 'Archivo Black',sans-serif;letter-spacing:-.02em;color:#fff;margin:0;text-align:center;text-wrap:balance}
+.facts{display:grid;gap:8px;margin-top:4px}
+.facts div{display:flex;justify-content:space-between;gap:12px;border-top:2px solid var(--soft);padding-top:8px}
+.facts div b{text-align:right;overflow-wrap:anywhere}
+.score{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.score li{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr) auto;align-items:center;gap:10px}
+.score .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.score .tr{height:16px;background:var(--soft);border-radius:8px;overflow:hidden}
+.score .tr i{display:block;height:100%;background:var(--bg);border-radius:8px}
+.score .pt{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.score em{font-style:normal;color:#0f7b4a;font-weight:800;margin-left:4px}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;z-index:9;max-width:calc(100% - 32px);text-align:center}
+@media(max-width:480px){.modes{grid-template-columns:minmax(0,1fr)}.mode{display:flex;flex-direction:column}.lineup{height:220px}.sus{width:70px}.big .av{height:140px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"><div class="wrap"><h1>Kuka huijaa?</h1><p class="sub">Ladataan peliä...</p></div></div>
+<script>
+{
+/* ---------- Aiheet: | erottaa ryhmät, joissa sanat ovat lähellä toisiaan (Lähisana-tila) ---------- */
+const CATS=[
+["elaimet","Eläimet","Koira,Kissa,Kani,Hamsteri,Marsu|Leijona,Tiikeri,Gepardi,Leopardi|Karhu,Susi,Ilves,Kettu,Ahma|Hirvi,Poro,Peura,Kauris|Lehmä,Lammas,Vuohi,Sika,Hevonen,Aasi|Norsu,Kirahvi,Seepra,Virtahepo,Sarvikuono|Apina,Gorilla,Simpanssi,Laiskiainen|Kenguru,Koala,Pandakarhu,Pesukarhu|Pingviini,Hylje,Mursu,Jääkarhu|Krokotiili,Käärme,Kilpikonna,Lisko|Orava,Siili,Myyrä,Rotta|Lepakko,Pöllö,Kotka,Varis|Kameli,Laama,Alpakka"],
+["meri","Meri ja kalat","Hai,Valas,Delfiini,Miekkavalas|Mustekala,Kalmari,Meduusa|Rapu,Hummeri,Katkarapu|Meritähti,Merisiili,Koralli|Lohi,Silli,Turska,Tonnikala|Hauki,Ahven,Kuha,Muikku|Rausku,Merihevonen,Kampela|Simpukka,Osteri,Kotilo|Majakka,Laiva,Sukellusvene|Aalto,Hiekkaranta,Laguuni|Merirosvo,Aarrearkku,Haaksirikko"],
+["ruoka","Ruoka","Pizza,Hampurilainen,Kebab,Hodari|Spagetti,Lasagne,Risotto|Sushi,Ramen,Kevätkäärö,Nuudelit|Taco,Burrito,Nachot|Makaronilaatikko,Lihapullat,Kaalikääryleet,Karjalanpiirakka|Lohikeitto,Hernekeitto,Makkarakeitto|Pannukakku,Lettu,Vohveli|Kanansiivet,Ranskalaiset,Sipulirenkaat|Puuro,Mysli,Jogurtti|Leipä,Sämpylä,Croissant|Grillimakkara,Pihvi,Porsaankyljys|Kanakeitto,Chili con carne,Gulassi|Paella,Falafel,Kebabpizza"],
+["herkut","Herkut ja jälkiruoat","Jäätelö,Pehmis,Mehujää|Suklaa,Karkki,Salmiakki,Lakritsi|Donitsi,Korvapuusti,Munkki,Laskiaispulla|Kakku,Juustokakku,Kuppikakku,Brownie|Keksi,Pipari,Macaron|Popcorn,Sipsit,Pähkinät|Hattara,Tikkari,Purukumi|Tiramisu,Pannacotta,Kiisseli,Rahka|Mustikkapiirakka,Omenapiirakka,Pullapitko|Vaahtokarkki,Toffee,Kinuski"],
+["juomat","Juomat","Vesi,Kivennäisvesi,Kraanavesi|Kahvi,Tee,Kaakao,Latte,Espresso|Mehu,Limsa,Kola,Energiajuoma|Maito,Kauramaito,Piimä|Smoothie,Pirtelö,Proteiinipirtelö|Glögi,Sima,Kotikalja|Jääkahvi,Jäätee,Bubble tea|Kuuma kaakao,Vispipuuro,Mehukeitto|Urheilujuoma,Vitamiinivesi"],
+["hedelmat","Hedelmät ja vihannekset","Omena,Päärynä|Banaani,Ananas,Mango,Papaija|Appelsiini,Mandariini,Sitruuna,Greippi|Mansikka,Mustikka,Vadelma,Puolukka,Lakka|Vesimeloni,Hunajameloni|Kirsikka,Luumu,Persikka,Aprikoosi|Viinirypäle,Rusina,Taateli|Peruna,Porkkana,Lanttu,Punajuuri|Tomaatti,Kurkku,Paprika|Sipuli,Valkosipuli,Purjo|Parsakaali,Kukkakaali,Kaali|Avokado,Kookos,Kiivi|Herne,Maissi,Papu"],
+["ammatit","Ammatit","Lääkäri,Sairaanhoitaja,Hammaslääkäri,Eläinlääkäri|Poliisi,Palomies,Ensihoitaja,Vartija|Opettaja,Rehtori,Lastentarhanopettaja|Kokki,Leipuri,Tarjoilija,Baarimikko|Lentäjä,Lentoemäntä,Laivan kapteeni|Rakennusmies,Sähköasentaja,Putkimies,Kirvesmies|Kampaaja,Meikkaaja,Tatuoija|Ohjelmoija,Pelisuunnittelija,Tubettaja,Striimaaja|Näyttelijä,Laulaja,Muusikko,Tanssija|Toimittaja,Valokuvaaja,Kirjailija|Maanviljelijä,Kalastaja,Metsuri|Juristi,Tuomari,Poliitikko|Siivooja,Talonmies,Postinkantaja,Taksikuski|Astronautti,Tutkija,Arkeologi|Kassamyyjä,Myyjä,Varastotyöntekijä"],
+["urheilu","Urheilu","Jalkapallo,Futsal,Salibandy|Jääkiekko,Jääpallo,Ringette|Koripallo,Lentopallo,Käsipallo|Tennis,Sulkapallo,Pöytätennis,Padel|Golf,Frisbeegolf,Keilaus,Biljardi|Uinti,Sukellus,Vesipallo|Hiihto,Laskettelu,Lumilautailu,Mäkihyppy|Juoksu,Maraton,Pituushyppy,Keihäänheitto|Nyrkkeily,Paini,Judo,Karate|Pesäpallo,Baseball,Kriketti|Pyöräily,Skeittaus,BMX|Formula 1,Ralli,Motocross|Kuntosali,Jooga,Crossfit|Ratsastus,Purjehdus,Melonta,Surffaus|Kiipeily,Parkour,Laitesukellus|Taitoluistelu,Pikaluistelu,Curling"],
+["maat","Maat","Suomi,Ruotsi,Norja,Tanska,Islanti|Viro,Latvia,Liettua|Saksa,Ranska,Italia,Espanja,Portugali|Iso-Britannia,Irlanti,Skotlanti|Kreikka,Turkki,Kypros|Yhdysvallat,Kanada,Meksiko|Brasilia,Argentiina,Chile|Japani,Kiina,Etelä-Korea|Thaimaa,Vietnam,Indonesia|Intia,Pakistan,Nepal|Egypti,Marokko,Tunisia|Australia,Uusi-Seelanti|Venäjä,Ukraina,Puola|Sveitsi,Itävalta,Alankomaat,Belgia|Kenia,Etelä-Afrikka,Nigeria"],
+["suomi","Paikat Suomessa","Helsinki,Espoo,Vantaa|Tampere,Turku,Oulu|Jyväskylä,Kuopio,Lahti|Seinäjoki,Lapua,Kauhava,Alavus|Vaasa,Kokkola,Pietarsaari|Rovaniemi,Levi,Ruka,Ylläs|Porvoo,Hanko,Naantali|Pori,Rauma,Uusikaupunki|Joensuu,Savonlinna,Mikkeli|Lappeenranta,Kotka,Hamina|Tuuri,PowerPark,Ähtärin eläinpuisto|Linnanmäki,Särkänniemi,Muumimaailma|Ahvenanmaa,Saimaa,Koli|Suomenlinna,Kauppatori,Tuomiokirkko"],
+["kaupungit","Kaupungit maailmalla","Lontoo,Pariisi,Berliini,Rooma|Madrid,Barcelona,Lissabon|Tukholma,Oslo,Kööpenhamina|Tallinna,Riika,Vilna|New York,Los Angeles,Las Vegas,Miami|Tokio,Soul,Peking,Hongkong|Dubai,Istanbul,Kairo|Sydney,Rio de Janeiro,Mexico City|Amsterdam,Praha,Wien,Budapest|Bangkok,Singapore,Bali|Venetsia,Firenze,Milano|Ateena,Dubrovnik,Split"],
+["nahtavyydet","Maailman nähtävyydet","Eiffel-torni,Big Ben,Vapaudenpatsas|Kolosseum,Pisan kalteva torni,Vatikaani|Kiinan muuri,Pyramidit,Sfinksi,Taj Mahal|Disneyland,Hollywood,Times Square|Niagaran putoukset,Grand Canyon,Mount Everest|Akropolis,Stonehenge,Machu Picchu|Burj Khalifa,Sydneyn oopperatalo,Golden Gate|Louvre,Mona Lisa,Buckinghamin palatsi|Pääsiäissaari,Kristus-patsas,Petra"],
+["koti","Kotona","Sohva,Nojatuoli,Sänky,Tyyny,Peitto|Jääkaappi,Pakastin,Uuni,Mikroaaltouuni,Astianpesukone|Pesukone,Kuivausrumpu,Silitysrauta|Televisio,Kaukosäädin,Kaiutin|Lamppu,Kynttilä,Taskulamppu|Pöytä,Tuoli,Kirjahylly,Vaatekaappi|Peili,Hammasharja,Hiustenkuivaaja|Suihku,Kylpyamme,Vessanpönttö|Imuri,Moppi,Roskis|Ovikello,Avain,Lukko|Matto,Verho,Taulu|Kattila,Paistinpannu,Kahvinkeitin,Leivänpaahdin,Vedenkeitin|Herätyskello,Yövalo,Laturi"],
+["vaatteet","Vaatteet ja asusteet","Huppari,Collegepaita,T-paita,Kauluspaita|Farkut,Verkkarit,Shortsit,Hame|Takki,Toppatakki,Sadetakki,Liivi|Pipo,Lippis,Hattu,Kypärä|Hanskat,Lapaset,Kaulahuivi|Sukat,Kalsarit,Uimapuku,Bikinit|Lenkkarit,Saappaat,Sandaalit,Korkokengät,Tossut|Solmio,Rusetti,Puku,Mekko|Aurinkolasit,Silmälasit|Kello,Sormus,Kaulakoru,Korvakorut|Reppu,Käsilaukku,Lompakko|Pyjama,Kylpytakki,Haalari|Ylioppilaslakki,Abihaalari,Juhlapuku"],
+["kulkuneuvot","Kulkuneuvot","Auto,Taksi,Avoauto,Limusiini|Bussi,Raitiovaunu,Metro,Juna|Lentokone,Helikopteri,Kuumailmapallo|Laiva,Risteilyalus,Lautta,Sukellusvene|Moottorivene,Purjevene,Kanootti,Soutuvene|Polkupyörä,Sähköpotkulauta,Rullalauta,Rullaluistimet|Moottoripyörä,Mopo,Skootteri,Mönkijä|Moottorikelkka,Pulkka,Potkukelkka|Traktori,Kaivinkone,Rekka|Paloauto,Ambulanssi,Poliisiauto|Raketti,Avaruussukkula,Ufo|Hissi,Liukuportaat,Köysirata|Mopoauto,Kuorma-auto,Asuntoauto"],
+["luonto","Luonto ja sää","Aurinko,Kuu,Tähti|Sade,Ukkonen,Salama,Myrsky|Lumi,Räntä,Rae,Jää|Sumu,Pilvi,Sateenkaari|Tuuli,Tornado,Hurrikaani|Metsä,Viidakko,Aavikko,Savanni|Vuori,Tulivuori,Laakso,Luola|Järvi,Joki,Vesiputous,Lampi|Saari,Ranta,Hiekkadyyni|Suo,Niitty,Pelto|Revontulet,Yötön yö,Kaamos|Maanjäristys,Tsunami,Lumivyöry|Mänty,Kuusi,Koivu,Tammi|Ruusu,Voikukka,Auringonkukka,Kaktus"],
+["keho","Keho","Pää,Kaula,Hartiat|Silmä,Korva,Nenä,Suu|Hammas,Kieli,Huuli|Käsi,Sormi,Peukalo,Kyynärpää|Jalka,Varvas,Polvi,Nilkka,Kantapää|Sydän,Keuhkot,Maksa,Munuainen|Aivot,Kallo,Selkäranka|Vatsa,Napa,Selkä|Hiukset,Parta,Kulmakarvat,Ripset|Iho,Kynsi,Luomi|Aivastus,Hikka,Haukotus|Lihas,Luu,Veri"],
+["koulu","Koulu","Opettaja,Rehtori,Terveydenhoitaja,Opinto-ohjaaja|Liitutaulu,Älytaulu,Dokumenttikamera|Penaali,Kynä,Pyyhekumi,Viivain,Teroitin|Vihko,Oppikirja,Kansio|Kaappi,Käytävä,Aula|Matematiikka,Fysiikka,Kemia|Historia,Uskonto,Filosofia|Liikunta,Kuvataide,Musiikki|Ruotsi,Englanti,Äidinkieli|Koe,Ylioppilaskoe,Läksyt,Todistus|Välitunti,Ruokala,Kirjasto,Liikuntasali|Abiristeily,Penkkarit,Wanhat,Lakkiaiset|Jälki-istunto,Myöhästyminen,Poissaolo|Wilma,Lukujärjestys,Kurssitarjotin"],
+["tekniikka","Teknologia","Puhelin,Tabletti,Läppäri,Pöytäkone|Näppäimistö,Hiiri,Näyttö,Webkamera|Kuulokkeet,Nappikuulokkeet,Mikrofoni|Laturi,Varavirtalähde,USB-tikku,Johto|Älykello,Aktiivisuusranneke|Pelikonsoli,Peliohjain,VR-lasit|Tekoäly,Robotti,Drooni|Wifi,Bluetooth,Salasana|Tulostin,Skanneri,Kopiokone|Kamera,Selfiekeppi,Jalusta|Virus,Hakkeri,Roskaposti|Pilvipalvelu,Sovellus,Päivitys"],
+["somet","Somet ja sovellukset","TikTok,Instagram,Snapchat,BeReal|YouTube,Twitch,Kick|WhatsApp,Messenger,Discord,Telegram|Spotify,Apple Music,SoundCloud|Netflix,Disney+,HBO Max,Yle Areena|Google,Wikipedia,ChatGPT|Wolt,Foodora,Uber|Facebook,X,Reddit,Pinterest|Duolingo,Google Maps,Kalenteri|Tinder,Bumble,Hinge"],
+["brandit","Brändit","McDonald's,Burger King,Hesburger,Subway,KFC|Coca-Cola,Pepsi,Red Bull,Monster|Apple,Samsung,Nokia|Nike,Adidas,Puma|IKEA,Lidl,Prisma,K-Market|Fazer,Marabou,Panda|Lego,Barbie,Hot Wheels|Tesla,BMW,Volvo,Toyota|Gucci,Louis Vuitton,Prada|Marimekko,Iittala,Muumi|Rovio,Supercell,Nintendo|Starbucks,Robert's Coffee,Espresso House"],
+["pelit","Videopelit","Minecraft,Roblox,Terraria|Fortnite,Apex Legends,PUBG,Call of Duty|Counter-Strike,Valorant,Overwatch|League of Legends,Dota 2|EA Sports FC,NHL,NBA 2K|GTA,Red Dead Redemption|Super Mario,Zelda,Pokémon|Among Us,Fall Guys|Angry Birds,Clash of Clans,Clash Royale,Brawl Stars|The Sims,Animal Crossing,Stardew Valley|Tetris,Pac-Man,Candy Crush|Elden Ring,Dark Souls|Rocket League,Mario Kart|Geometry Dash,Subway Surfers|Lagi,Respawn,Speedrun,Noob"],
+["elokuvat","Elokuvat","Titanic,Avatar|Harry Potter,Taru sormusten herrasta,Hobitti|Tähtien sota,Matrix,Inception,Interstellar|Leijonakuningas,Frozen,Vaiana,Coco|Toy Story,Autot,Shrek,Itse ilkimys|Spider-Man,Avengers,Batman,Joker|Jurassic Park,King Kong,Godzilla|Nälkäpeli,Twilight|Pirates of the Caribbean,Indiana Jones|Barbie,Oppenheimer|Yksin kotona,Grinch,Elf|Tuntematon sotilas,Napapiirin sankarit,Pahat pojat|Tappajahai,Se,Scream,Conjuring|Fast & Furious,James Bond,Mission: Impossible|Top Gun,Rocky,Gladiaattori|Mamma Mia,Grease,La La Land"],
+["sarjat","Sarjat ja TV","Stranger Things,Wednesday,Squid Game|Simpsonit,Family Guy,South Park,Rick and Morty|Frendit,The Office,Brooklyn Nine-Nine|Breaking Bad,Peaky Blinders,La Casa de Papel|Game of Thrones,House of the Dragon,The Witcher|Big Brother,Love Island,Selviytyjät|Putous,Vain elämää,Tanssii tähtien kanssa,Idols|Salatut elämät,Uusi päivä|Naruto,One Piece,Dragon Ball|Muumit,Pipsa Possu,Ryhmä Hau,Paavo Pesusieni|Euroviisut,Linnan juhlat,Sääennuste|Ensitreffit alttarilla,Temptation Island,Bachelor"],
+["musiikki","Musiikki","Pop,Rock,Räp,Metalli,Iskelmä|Jazz,Blues,Soul|Tekno,EDM,House,Dubstep|Kitara,Bassokitara,Rummut,Piano,Viulu|Saksofoni,Trumpetti,Huilu,Klarinetti|Konsertti,Keikka,Karaoke|Provinssi,Ruisrock,Tuska,Flow,Ilosaarirock|Hitti,Albumi,Single,Soittolista|DJ,Bändi,Kuoro,Orkesteri|Levysoitin,Kasetti,CD-levy|Kantele,Harmonikka,Ukulele"],
+["suomijulkkis","Kuuluisat suomalaiset","Käärijä,Antti Tuisku,Erika Vikman,Cheek,Robin Packalen|Lordi,Nightwish,HIM,Sunrise Avenue,Haloo Helsinki!|Teemu Selänne,Teemu Pukki,Lauri Markkanen,Saku Koivu|Kimi Räikkönen,Mika Häkkinen,Valtteri Bottas|Sauli Niinistö,Alexander Stubb,Sanna Marin,Urho Kekkonen|Jean Sibelius,Tove Jansson,Aleksis Kivi,Alvar Aalto|Mannerheim,Väinämöinen,Joulupukki"],
+["julkkikset","Maailman julkkikset","Taylor Swift,Billie Eilish,Ariana Grande,Beyoncé,Rihanna|Drake,Eminem,Kanye West,Travis Scott,Snoop Dogg|Justin Bieber,Ed Sheeran,The Weeknd,Harry Styles|Cristiano Ronaldo,Lionel Messi,Neymar,Kylian Mbappé,Erling Haaland|LeBron James,Michael Jordan,Usain Bolt,Serena Williams|Elon Musk,Mark Zuckerberg,Bill Gates,Steve Jobs|MrBeast,PewDiePie,IShowSpeed|Barack Obama,Donald Trump,Kuningatar Elisabet|Leonardo DiCaprio,Tom Cruise,Dwayne Johnson,Zendaya,Keanu Reeves|Albert Einstein,Isaac Newton,Leonardo da Vinci,Napoleon|Kim Kardashian,Kylie Jenner,Paris Hilton|Michael Jackson,Elvis Presley,Freddie Mercury"],
+["fantasia","Fantasia ja sadut","Lohikäärme,Yksisarvinen,Feenikslintu,Pegasos|Velho,Noita,Keiju,Haltija|Vampyyri,Ihmissusi,Zombi,Kummitus|Peikko,Menninkäinen,Tonttu,Kääpiö|Prinsessa,Prinssi,Kuningas,Ritari|Merenneito,Kraken,Merihirviö|Taikasauva,Taikamatto,Kristallipallo,Lentävä luuta|Linna,Torni,Luolasto|Lumikki,Tuhkimo,Ruusunen,Punahilkka|Hannu ja Kerttu,Pinokkio,Peter Pan,Liisa Ihmemaassa|Jättiläinen,Kyklooppi,Minotauros"],
+["sankarit","Supersankarit ja roistot","Batman,Superman,Wonder Woman,Aquaman,Flash|Hämähäkkimies,Rautamies,Kapteeni Amerikka,Hulk,Thor|Musta Pantteri,Doctor Strange,Ant-Man|Deadpool,Wolverine,Venom|Jokeri,Thanos,Loki,Magneto|Darth Vader,Voldemort,Sauron|Kapteeni Koukku,Ursula,Scar|Aku Ankka,Mikki Hiiri,Hessu Hopo|Pikachu,Sonic,Mario"],
+["avaruus","Avaruus ja tiede","Aurinko,Kuu,Mars,Jupiter,Saturnus|Musta aukko,Supernova,Galaksi,Linnunrata|Meteoriitti,Asteroidi,Komeetta,Tähdenlento|Astronautti,Raketti,Avaruusasema,Satelliitti|Ufo,Avaruusolento,Marsilainen|Kaukoputki,Mikroskooppi,Suurennuslasi|Atomi,Molekyyli,DNA,Solu|Magneetti,Sähkö,Painovoima|Dinosaurus,Fossiili,Tyrannosaurus|Laboratorio,Koeputki,Tiedemies|Bakteeri,Virus,Rokote"],
+["historia","Historia","Viikinki,Ritari,Samurai,Gladiaattori,Ninja|Faarao,Muumio,Pyramidi|Rooman valtakunta,Antiikin Kreikka|Keskiaika,Noitavaino,Rutto|Kivikausi,Luolamies,Mammutti|Merirosvo,Löytöretkeilijä,Kolumbus|Toinen maailmansota,Talvisota,Sotilas|Keisari,Tsaari,Kuningatar|Kuulento,Berliinin muuri,Kylmä sota|Höyrykone,Teollinen vallankumous,Hehkulamppu|Olympialaiset,Maailmanennätys,Kultamitali"],
+["juhlat","Juhlapyhät","Joulupukki,Tonttu,Poro,Petteri Punakuono|Joulukuusi,Kuusenkoriste,Joulukalenteri|Lahja,Lahjapaperi,Joulusukka|Kinkku,Rosolli,Joulutorttu,Piparkakkutalo|Glögi,Joulupuuro,Manteli|Lumiukko,Lumisota,Pulkkamäki|Uusivuosi,Ilotulitus,Tinanvalanta|Vappu,Sima,Ilmapallo,Serpentiini|Juhannus,Kokko,Juhannustaika|Halloween,Kurpitsa,Naamiaiset|Synttärit,Synttärikakku,Kynttilät|Pääsiäinen,Mämmi,Pääsiäismuna,Virpominen|Ystävänpäivä,Sydän,Ruusukimppu|Häät,Morsian,Sulhanen,Hääkakku"],
+["suomi-ilmio","Suomi-ilmiöt","Sauna,Löyly,Vasta,Kiuas|Avanto,Talviuinti,Pakkanen|Mökki,Laituri,Hyttynen|Salmiakki,Ruisleipä,Leipäjuusto,Hapankorppu|Muumipeikko,Pikku Myy,Niiskuneiti,Muumimamma|Nokia 3310,Angry Birds,Linux|Sisu,Kalsarikännit,Jokamiehenoikeus|Kahvi,Pulla,Kahvitauko|Eukonkanto,Saappaanheitto,Ilmakitara|Hirvi,Laulujoutsen,Karhunpesä|Itsenäisyyspäivä,Linnan juhlat,Suomen lippu|Kesämökki,Juhannuskokko,Uusi peruna|Mölkky,Pesäpallo,Kyykkä"],
+["netti","Meemit ja netti","Rickroll,Nyan Cat,Doge,Grumpy Cat|Skibidi,Rizz,Sigma,Aura|NPC,Main character,Brainrot|Sus,Cringe,Vibe|Emoji,Gif,Meemi,Tarra|Influencer,Tubettaja,Striimaaja|Klikkiotsikko,Spoileri,Trolli,Botti|Algoritmi,For You -sivu,Hashtag,Trendi|Story,Reels,Live-lähetys|Ghostaus,Ihastus,Kaverikuva|Salasana,Kaksivaiheinen tunnistus,Kalasteluviesti"],
+["paikat","Arjen paikat","Koulu,Kirjasto,Museo|Sairaala,Apteekki,Terveyskeskus|Ravintola,Kahvila,Pikaruokala,Baari|Kauppa,Kauppakeskus,Kioski,Huoltoasema|Elokuvateatteri,Teatteri,Konserttisali|Uimahalli,Kuntosali,Jäähalli,Keilahalli|Huvipuisto,Eläintarha,Vesipuisto|Lentokenttä,Rautatieasema,Satama,Bussipysäkki|Kirkko,Hautausmaa|Vankila,Poliisiasema,Oikeustalo|Hotelli,Leirintäalue,Mökki|Puisto,Leikkipuisto,Skeittiparkki|Pankki,Posti,Toimisto|Maatila,Navetta,Talli"],
+["tyokalut","Työkalut ja tavarat","Vasara,Naula,Ruuvimeisseli,Ruuvi|Saha,Moottorisaha,Kirves|Porakone,Jakoavain,Pihdit|Mittanauha,Vesivaaka|Teippi,Liima,Nitoja|Sakset,Puukko,Linkkuveitsi|Lapio,Harava,Kottikärryt,Ruohonleikkuri|Tikkaat,Köysi,Ketju|Sateenvarjo,Tulitikku,Sytytin|Kompassi,Kartta,Kiikari|Paperiliitin,Kuminauha,Hakaneula|Lumilapio,Jääraappa,Lumikola"],
+["harrastukset","Harrastukset","Lukeminen,Kirjoittaminen,Runous|Piirtäminen,Maalaaminen,Valokuvaus|Neulominen,Virkkaus,Ompelu|Leipominen,Kokkaaminen,Grillaaminen|Pelaaminen,Lautapelit,Shakki|Kalastus,Metsästys,Marjastus,Sienestys|Retkeily,Vaellus,Telttailu|Puutarhanhoito,Huonekasvit,Kasvimaa|Tanssi,Laulu,Näytteleminen|Lego,Pienoismallit,Palapelit|Cosplay,Larppaus,Roolipelit|Matkustaminen,Interrail,Reppureissu|Partio,Geokätköily,Lintubongaus"],
+["leikit","Lautapelit ja leikit","Monopoli,Afrikan tähti,Kimble|Alias,Pictionary,Sanaselitys|Shakki,Tammi,Mylly|Uno,Ristiseiska,Kasino,Pokeri,Musta Maija|Yatzy,Noppa,Pelikortit|Scrabble,Sanaristikko,Sudoku|Piilosta,Hippa,Kirkonrotta,Polttopallo|Twister,Jenga,Domino|Totuus vai tehtävä,Kumpi mieluummin,Pullonpyöritys|Palapeli,Rubikin kuutio|Mölkky,Petanque,Tikanheitto|Muistipeli,Ristinolla,Laivanupotus|Cluedo,Trivial Pursuit,Catan,Carcassonne"],
+["verbit","Tekemiset","Nukkua,Haukotella,Torkkua|Juosta,Kävellä,Hypätä,Ryömiä|Nauraa,Itkeä,Huutaa,Kuiskata|Syödä,Juoda,Maistaa|Laulaa,Tanssia,Viheltää|Uida,Sukeltaa,Kellua|Siivota,Imuroida,Tiskata,Pyykätä|Halata,Pussata,Kätellä|Kirjoittaa,Lukea,Piirtää|Ajaa autoa,Pyöräillä,Luistella|Valehdella,Huijata,Varastaa|Kiivetä,Pudota,Lentää|Ottaa selfie,Striimata,Selata puhelinta"],
+["bileet","Bileet","Kotibileet,Mökkibileet,Saunailta,Synttärit|Karaoke,Tanssilattia,Discopallo,DJ|Pullonpyöritys,Totuus vai tehtävä,Juomapeli|Taksijono,Yökebab,Aamupala|Naamiaiset,Teemabileet,Pukukoodi|Ilmapallo,Serpentiini,Konfetti|Selfie,Ryhmäkuva,Story|Bilebussi,Risteily,Festarit|Narikka,Portsari,Jono,VIP-alue|Kaiutin,Soittolista,Valot"]
+];
+/* Kysymystila: [kaikkien kysymys, huijarin kysymys] */
+const QS=[
+["Montako tuntia nukut keskimäärin yössä?","Montako tuntia käytät puhelinta päivässä?"],
+["Montako kertaa viikossa käyt suihkussa?","Montako kertaa viikossa urheilet?"],
+["Kenet porukasta ottaisit mukaan autiolle saarelle?","Kuka porukasta on huonoin kuski?"],
+["Mihin maahan haluaisit matkustaa seuraavaksi?","Mihin maahan et ikinä haluaisi mennä?"],
+["Minkä ikäisenä haluaisit ensimmäisen lapsesi?","Minkä ikäisenä haluaisit jäädä eläkkeelle?"],
+["Paljonko maksaisit todella hyvästä pizzasta?","Mikä on suurin summa, jonka olet löytänyt maasta?"],
+["Mikä eläin olisit?","Mikä eläin pelottaa sinua eniten?"],
+["Kuka porukasta on hauskin?","Kuka porukasta myöhästyy useimmin?"],
+["Mikä on paras elokuva ikinä?","Minkä elokuvan näit viimeksi?"],
+["Montako sovellusta puhelimessasi on?","Montako numeroa puhelimessasi on tallessa?"],
+["Mikä on lempivärisi?","Minkä värinen oli ensimmäinen pyöräsi?"],
+["Mikä on lempivuodenaikasi?","Minä vuodenaikana olet syntynyt?"],
+["Montako kuppia kahvia juot päivässä?","Montako kertaa päivässä harjaat hampaat?"],
+["Mikä on paras pizzatäyte?","Mikä on pahin pizzatäyte?"],
+["Minkä ikäisenä haluat muuttaa omillesi?","Minkä ikäisenä opit pyöräilemään?"],
+["Kenen julkkiksen elämää eläisit päivän?","Kenen julkkiksen kanssa menisit treffeille?"],
+["Mitä ostaisit ensimmäiseksi lottovoitolla?","Mikä on kallein tavara, jonka omistat?"],
+["Montako tuntia pärjäisit ilman puhelinta?","Montako tuntia olet nukkunut pisimmillään?"],
+["Mikä on paras karkki?","Mitä karkkia et ikinä söisi?"],
+["Mihin aikaan heräät viikonloppuna?","Mihin aikaan menet nukkumaan viikonloppuna?"],
+["Mikä supervoima olisi paras?","Mikä supervoima olisi turhin?"],
+["Mitä urheilulajia on paras katsoa?","Missä urheilulajissa olet huonoin?"],
+["Kuka porukasta selviäisi zombimaailmanlopusta?","Kuka porukasta kuolisi ensimmäisenä kauhuleffassa?"],
+["Montako maata olet käynyt?","Montako kertaa olet lentänyt lentokoneella?"],
+["Mikä on lempiaineesi koulussa?","Mikä kouluaine on turhin?"],
+["Mikä olisi unelma-ammattisi?","Mikä ammatti olisi sinulle pahin?"],
+["Paljonko olisi täydellinen viikkoraha?","Paljonko käytät rahaa herkkuihin viikossa?"],
+["Minkä tavaran ottaisit autiolle saarelle?","Mitä pidät aina taskussasi?"],
+["Mikä on lempibiisisi juuri nyt?","Minkä biisin laulaisit karaokessa?"],
+["Mikä sana kuvaa sinua parhaiten?","Mikä sana kuvaa parasta kaveriasi?"],
+["Mikä on paras peli ikinä?","Mitä peliä pelasit viimeksi?"],
+["Montako lasta haluaisit?","Montako lemmikkiä haluaisit?"],
+["Mikä on paras jäätelömaku?","Mikä on oudoin jäätelömaku, jota olet maistanut?"],
+["Minne menisit unelmalomalle?","Missä vietit viime kesän?"],
+["Mikä on oudoin ruoka, jota olet syönyt?","Mitä ruokaa inhoat eniten?"],
+["Montako minuuttia valmistaudut aamulla?","Montako minuuttia suihkusi kestää?"],
+["Mikä syntymäpäiväsi on ollut paras?","Minkä ikäisenä sait ensimmäisen puhelimesi?"],
+["Kuka historiallinen henkilö olisit?","Kenet historiallisen henkilön kutsuisit illalliselle?"],
+["Mikä on paras sarja ikinä?","Mitä sarjaa katsot nyt?"],
+["Kuka porukasta tulee rikkaimmaksi?","Kuka porukasta tuhlaa eniten rahaa?"],
+["Montako kertaa olet rikkonut puhelimesi näytön?","Montako puhelinta sinulla on ollut?"],
+["Mikä on paras automerkki?","Millä automerkillä ajaisit ensimmäisenä?"],
+["Mikä on lempinumerosi?","Montako serkkua sinulla on?"],
+["Mikä on Suomen paras kaupunki?","Missä kaupungissa et haluaisi asua?"],
+["Mikä on paras aamupala?","Mitä söit eilen illalla?"],
+["Minkä eläimen ottaisit lemmikiksi?","Minkä eläimen voittaisit tappelussa?"],
+["Mikä on paras pikaruokapaikka?","Missä söit viimeksi ulkona?"],
+["Montako askelta kävelet päivässä?","Montako viestiä lähetät päivässä?"],
+["Kenet porukasta ottaisit tietovisaan tiimiisi?","Kenen kanssa porukasta väittelet useimmin?"],
+["Montako tuntia viikossa pelaat?","Montako tuntia viikossa teet läksyjä?"],
+["Mikä on paras tuoksu?","Mikä haju on pahin?"],
+["Montako ihmistä kutsuisit synttäreillesi?","Montako ihmistä seuraat Instagramissa?"],
+["Minkä taidon haluaisit oppia heti?","Missä olet yllättävän hyvä?"],
+["Mikä on paras juoma?","Mitä joit viimeksi?"],
+["Mikä on paras vuosikymmen musiikissa?","Minä vuonna haluaisit syntyä uudestaan?"],
+["Mitä tekisit, jos olisit päivän näkymätön?","Mitä tekisit, jos olisit päivän presidentti?"]
+];
+const COLORS=["#2f6df6","#0fa36b","#ff8a1c","#8a5cf6","#00a7c7","#ff5fa2","#1b1220","#a0522d","#e8336b","#4c9a2a","#6c3fb5","#0d5c8c"];
+const SKINS=["#f9d3b4","#f1c09a","#e0a777","#c68650","#9c6338","#6e4426"];
+const HAIRS=["#2a1b12","#5a3820","#b5651d","#e8c06b","#1b1220","#7a2d14","#c0c0c0"];
+const LS="kukahuijaa.v1";
+const MODES={sana:["Klassinen","Huijari ei saa sanaa. Muut saavat saman sanan."],lahi:["Lähisana","Huijari saa vähän eri sanan eikä tiedä olevansa huijari."],kysymys:["Kysymys","Kaikki vastaavat kysymykseen. Huijarin kysymys on eri."]};
+const TIMES=[[0,"Ei ajastinta"],[60,"1 min"],[120,"2 min"],[180,"3 min"],[300,"5 min"]];
+
+const def=()=>({players:[],set:{mode:"sana",imp:1,rnd:false,cats:CATS.map(c=>c[0]),hint:true,timer:120,chaos:false},scores:{},used:{},custom:[],round:null,view:"setup",seq:0});
+let S=def(),tick=null,actx=null,toastT=null,confirmKey=null;
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rand=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const hash=s=>{let h=2166136261;for(const ch of s){h^=ch.codePointAt(0);h=Math.imul(h,16777619)}return h>>>0};
+const P=id=>S.players.find(p=>p.id===id)||{id,name:"?",c:"#888"};
+const maxImp=n=>Math.max(1,Math.floor((n-1)/2));
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+function boot(d){
+  let x=d&&d.players?d:null;
+  if(!x){try{x=JSON.parse(localStorage.getItem(LS)||"null")}catch(e){x=null}}
+  if(x&&typeof x==="object"){S=Object.assign(def(),x);S.set=Object.assign(def().set,x.set||{})}
+  if(S.view!=="setup"&&!S.round)S.view="setup";
+  if(S.round)S.round.run=false;
+  try{window.claude?.hot?.snapshot?.(()=>S)}catch(e){}
+  render();
+}
+function allCats(){
+  const b=CATS.map(([id,name,txt])=>{const clusters=txt.split("|").map(g=>g.split(",").map(w=>w.trim()).filter(Boolean));return{id,name,clusters,words:clusters.flat(),own:false}});
+  const c=S.custom.map(k=>({id:k.id,name:k.name,clusters:[k.words],words:k.words,own:true}));
+  return c.concat(b);
+}
+
+/* ---------- Hahmot ---------- */
+function face(p,o){
+  o=o||{};
+  const h=hash(p.id+p.name),skin=SKINS[h%SKINS.length],hair=HAIRS[(h>>>4)%HAIRS.length],st=(h>>>8)%5,c=p.c;
+  let back="",hr="";
+  if(st===0)hr=`<path d="M23 50 Q22 20 50 19 Q78 20 77 50 Q72 33 50 31 Q28 33 23 50Z" fill="${hair}"/>`;
+  if(st===1)hr=`<path d="M23 46 Q24 16 50 16 Q76 16 77 46Z" fill="${c}"/><path d="M50 16 Q76 16 77 46 L50 46Z" fill="#000" opacity=".15"/><path d="M48 40 H88 Q88 47 79 47 H48Z" fill="${c}"/><circle cx="50" cy="17" r="3" fill="#fff" opacity=".7"/>`;
+  if(st===2)hr=`<circle cx="50" cy="15" r="10" fill="${hair}"/><path d="M23 50 Q22 21 50 21 Q78 21 77 50 Q70 31 50 30 Q30 31 23 50Z" fill="${hair}"/>`;
+  if(st===3)hr=`<path d="M24 47 L27 22 L36 32 L41 14 L50 29 L58 13 L64 31 L73 20 L76 47 Q50 31 24 47Z" fill="${hair}"/>`;
+  if(st===4){back=`<path d="M21 52 Q19 17 50 17 Q81 17 79 52 L83 96 L17 96Z" fill="${hair}"/>`;hr=`<path d="M24 47 Q25 21 50 21 Q75 21 76 47 Q63 30 41 34 Q30 38 24 47Z" fill="${hair}"/>`}
+  const eyes=o.disg
+    ?`<path d="M33 40 Q40 35 47 40 M53 40 Q60 35 67 40" stroke="#1b1220" stroke-width="3.6" fill="none" stroke-linecap="round"/><circle cx="40" cy="50" r="8" fill="#fff" fill-opacity=".45" stroke="#1b1220" stroke-width="3.2"/><circle cx="60" cy="50" r="8" fill="#fff" fill-opacity=".45" stroke="#1b1220" stroke-width="3.2"/><path d="M48 50 H52" stroke="#1b1220" stroke-width="3"/><circle cx="41" cy="51" r="2.6" fill="#1b1220"/><circle cx="61" cy="51" r="2.6" fill="#1b1220"/><ellipse cx="50" cy="59" rx="6" ry="7" fill="${skin}" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/><path d="M35 67 Q42 60 50 65 Q58 60 65 67 Q57 72 50 68 Q43 72 35 67Z" fill="#1b1220"/>`
+    :`<path d="M36 ${42+(h%3)} H45 M55 ${42+(h%3)} H64" stroke="${hair}" stroke-width="2.6" stroke-linecap="round"/><circle cx="41" cy="50" r="3.5" fill="#1b1220"/><circle cx="59" cy="50" r="3.5" fill="#1b1220"/><circle cx="42.2" cy="48.8" r="1.1" fill="#fff"/><circle cx="60.2" cy="48.8" r="1.1" fill="#fff"/><circle cx="34" cy="59" r="4" fill="#ff6b6b" opacity=".3"/><circle cx="66" cy="59" r="4" fill="#ff6b6b" opacity=".3"/><path d="M42 62 Q50 ${67+(h>>>12)%4} 58 62" stroke="#1b1220" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+  return `<svg viewBox="0 0 100 120" aria-hidden="true">${back}<path d="M12 121 Q12 80 50 79 Q88 80 88 121Z" fill="${c}"/><path d="M50 79 Q88 80 88 121 H50Z" fill="#000" opacity=".14"/><path d="M40 80 L50 91 L60 80" fill="none" stroke="#fff" stroke-width="3" opacity=".75"/><rect x="43" y="66" width="14" height="15" fill="${skin}"/><rect x="43" y="66" width="14" height="6" fill="#000" opacity=".1"/><circle cx="24" cy="52" r="5" fill="${skin}"/><circle cx="76" cy="52" r="5" fill="${skin}"/><circle cx="50" cy="50" r="26" fill="${skin}"/><path d="M50 24 A26 26 0 0 1 50 76 A19 26 0 0 0 50 24Z" fill="#000" opacity=".07"/>${hr}${eyes}</svg>`;
+}
+function lineup(list,disg){
+  disg=disg||[];
+  if(!list.length)return `<div class="lineup empty"><p>Lisää vähintään kolme pelaajaa. Jokainen saa oman hahmon tähän riviin.</p></div>`;
+  const tk=[150,160,170,180].map((v,i)=>`<span class="tk" style="bottom:${54+i*40}px">${v}</span>`).join("");
+  return `<div class="lineup${list.length>6?" many":""}" role="img" aria-label="Pelaajat rivissä: ${esc(list.map(p=>p.name).join(", "))}">${tk}<div class="row">${list.map((p,i)=>{const hh=118+hash(p.name+p.id)%46;return `<figure class="sus"><div style="height:${hh}px">${face(p,{disg:disg.includes(p.id)})}</div><figcaption><b>${i+1}</b><span>${esc(p.name)}</span></figcaption></figure>`}).join("")}</div></div>`;
+}
+
+/* ---------- Näkymät ---------- */
+function vSetup(){
+  const st=S.set,n=S.players.length,mx=maxImp(Math.max(n,3)),cats=allCats();
+  if(st.imp>mx)st.imp=mx;
+  const sel=cats.filter(c=>st.cats.includes(c.id)),words=sel.reduce((a,c)=>a+c.words.length,0);
+  const hasScores=S.players.some(p=>S.scores[p.id]);
+  return `<div class="wrap">
+  <div class="top"><div><h1>Kuka huijaa?</h1><p class="sub">Seurapeli 3–20 pelaajalle yhdellä puhelimella</p></div></div>
+  ${installHTML()}
+  ${lineup(S.players)}
+  <section class="panel"><h2>Pelaajat (${n})</h2>
+    <form class="add" id="addf"><input id="pname" maxlength="18" autocomplete="off" placeholder="Pelaajan nimi" aria-label="Pelaajan nimi"><button class="btn sm" type="submit">Lisää</button></form>
+    ${n?`<ul class="plist">${S.players.map(p=>`<li><i style="background:${p.c}"></i>${esc(p.name)}<button class="x" data-act="rm" data-id="${p.id}" aria-label="Poista ${esc(p.name)}">×</button></li>`).join("")}</ul>`:`<p class="muted" style="margin-top:10px">Kirjoita nimet siinä järjestyksessä, jossa puhelin kiertää.</p>`}
+  </section>
+  <section class="panel"><h2>Pelitila</h2>
+    <div class="modes">${Object.entries(MODES).map(([k,[t,d]])=>`<button class="mode" data-act="mode" data-v="${k}" aria-pressed="${st.mode===k}"><b>${t}</b><span>${d}</span></button>`).join("")}</div>
+  </section>
+  <section class="panel"><h2>Huijarit</h2>
+    <div class="rowline"><div class="stepper"><button class="rbtn" data-act="imp" data-v="-1" aria-label="Vähemmän huijareita" ${st.imp<=1||st.rnd?"disabled":""}>−</button><output aria-live="polite">${st.rnd?"?":st.imp}</output><button class="rbtn" data-act="imp" data-v="1" aria-label="Enemmän huijareita" ${st.imp>=mx||st.rnd?"disabled":""}>+</button></div><span class="muted">Enintään ${mx} tällä porukalla</span></div>
+    <label class="opt"><div><b>Satunnainen määrä</b><span class="muted">Kukaan ei tiedä, montako huijaria on (1–${mx}).</span></div><input type="checkbox" class="sw" data-act="rnd" ${st.rnd?"checked":""}></label>
+  </section>
+  ${st.mode!=="kysymys"?`<section class="panel"><div class="rowline" style="margin-bottom:6px"><h2 style="margin:0">Aiheet</h2><div class="links"><button class="lnk" data-act="catall">Kaikki</button><button class="lnk" data-act="catnone">Ei mitään</button></div></div>
+    <p class="muted">${sel.length} aihetta valittu, ${words} sanaa. Sanat eivät toistu ennen kuin aiheen kaikki sanat on käytetty.</p>
+    <div class="chips">${cats.map(c=>`<button class="chip" data-act="cat" data-id="${c.id}" aria-pressed="${st.cats.includes(c.id)}">${esc(c.name)}<small>${c.words.length}</small></button>`).join("")}</div>
+  </section>`:`<section class="panel"><h2>Kysymykset</h2><p class="muted" style="margin:0">${QS.length} kysymysparia. Huijarin kysymykseen sopii samantyyppinen vastaus, mutta usein vähän pielessä.</p></section>`}
+  <section class="panel"><h2>Asetukset</h2>
+    ${st.mode==="sana"?`<label class="opt"><div><b>Huijari näkee aiheen</b><span class="muted">Helpottaa huijaria. Hyvä aloittelijoille.</span></div><input type="checkbox" class="sw" data-act="hint" ${st.hint?"checked":""}></label>`:""}
+    <div class="opt" style="display:block"><b>Keskusteluaika</b><div class="seg" style="margin-top:8px">${TIMES.map(([v,t])=>`<button class="chip" data-act="timer" data-v="${v}" aria-pressed="${st.timer===v}">${t}</button>`).join("")}</div></div>
+    <label class="opt"><div><b>Kaaoskierrokset</b><span class="muted">Joskus huijaria ei ole lainkaan, tai kaikki ovat huijareita.</span></div><input type="checkbox" class="sw" data-act="chaos" ${st.chaos?"checked":""}></label>
+  </section>
+  <details class="panel custom"><summary>Omat sanat</summary>
+    <p class="muted" style="margin-top:10px">Tee porukalle oma aihe: sisäpiirin vitsit, kaverit, opettajat, paikat. Yksi sana riville, vähintään kaksi.</p>
+    <input id="cname" maxlength="30" placeholder="Aiheen nimi, esim. Meidän porukka" aria-label="Oman aiheen nimi">
+    <textarea id="cwords" placeholder="Sana 1&#10;Sana 2&#10;Sana 3" aria-label="Oman aiheen sanat"></textarea>
+    <button class="btn sm" data-act="csave">Tallenna aihe</button>
+    ${S.custom.length?`<ul class="plist">${S.custom.map(c=>`<li>${esc(c.name)} (${c.words.length})<button class="x" data-act="cdel" data-id="${c.id}" aria-label="Poista aihe ${esc(c.name)}">×</button></li>`).join("")}</ul>`:""}
+  </details>
+  ${hasScores?`<section class="panel"><div class="rowline"><h2 style="margin:0">Pisteet</h2><button class="lnk" data-act="sreset">${confirmKey==="sreset"?"Varmasti? Nollaa":"Nollaa pisteet"}</button></div>${scoreList()}</section>`:""}
+  <details class="panel"><summary>Näin pelataan</summary>
+    <ol>
+      <li>Lisää pelaajat, valitse pelitila ja aiheet.</li>
+      <li>Puhelin kiertää. Jokainen katsoo roolinsa pitämällä sormea kortilla ja antaa puhelimen eteenpäin. Huijari ei saa sanaa.</li>
+      <li>Sovellus arpoo aloittajan. Jokainen sanoo vuorollaan yhden sanan, joka liittyy salaiseen sanaan. Liian tarkka vihje paljastaa sanan huijarille, liian epämääräinen tekee sinusta epäillyn.</li>
+      <li>Kierroksen tai kahden jälkeen keskustelkaa ja äänestäkää. Tasapelissä äänestetään uudestaan tasapelin kesken. Valitse äänestetty sovelluksesta.</li>
+      <li>Jos huijari jää kiinni, hän saa yhden yrityksen arvata sanan ääneen.</li>
+    </ol>
+    <ul>
+      <li><b>Huijari selviää:</b> +2 jokaiselle huijarille.</li>
+      <li><b>Huijari jää kiinni:</b> +1 jokaiselle muulle.</li>
+      <li><b>Kiinni jäänyt huijari arvaa sanan:</b> +1 jokaiselle huijarille, muut eivät saa pisteitä.</li>
+      <li><b>Kaaoskierros:</b> jos huijaria ei ollut ja porukka valitsee "Ei huijaria", kaikki saavat +1.</li>
+    </ul>
+  </details>
+  </div>
+  <div class="bar"><div class="in"><button class="btn dark wide" data-act="start" ${n<3?"disabled":""}>${n<3?`Lisää vielä ${3-n} pelaaja${3-n>1?"a":""}`:"Aloita kierros"}</button></div></div>`;
+}
+function cardHTML(id){
+  const c=S.round.content[id];let inner;
+  if(c.t==="imp")inner=`<div class="reveal imp"><div class="av">${face(P(id),{disg:true})}</div><h3>Olet huijari</h3><p>${c.hint?`Aihe: <b>${esc(c.hint)}</b>. `:""}Et tiedä sanaa. Kuuntele muita ja bluffaa.</p></div>`;
+  else if(c.t==="q")inner=`<div class="reveal"><p class="lab">Kysymyksesi</p><h3 class="qq">${esc(c.x)}</h3><p>Mieti vastaus valmiiksi. Älä kerro kysymystä muille.</p></div>`;
+  else inner=`<div class="reveal"><p class="lab">Salainen sana</p><h3>${esc(c.x)}</h3><p>Sano vuorollasi yksi vihjesana. Älä sano itse sanaa.</p></div>`;
+  return `<div class="card" id="hold" tabindex="0" role="button" aria-label="Pidä painettuna, niin näet roolisi"><div class="cover"><div class="stamp">Salainen</div><p><b>Pidä sormi kortilla.</b><br>Rooli näkyy vain niin kauan kuin painat.</p></div>${inner}</div>`;
+}
+function vPass(){
+  const R=S.round,ids=R.order,id=ids[R.idx],p=P(id),last=R.idx===ids.length-1,nx=last?null:P(ids[R.idx+1]);
+  const dots=`<div class="dots" aria-label="Pelaaja ${R.idx+1} / ${ids.length}">${ids.map((_,i)=>`<i class="${i<=R.idx?"on":""}"></i>`).join("")}</div>`;
+  if(!R.ready)return `<div class="stage">${dots}<div class="big"><p class="muted" style="margin:0">Anna puhelin pelaajalle</p><div class="av">${face(p)}</div><p class="who">${esc(p.name)}</p><p class="muted">Muut eivät katso näyttöä.</p></div><button class="btn wide" data-act="ready">Olen ${esc(p.name)}</button><button class="lnk" style="color:#fff" data-act="quit">Lopeta kierros</button></div>`;
+  return `<div class="stage">${dots}<p class="verdict" style="font-size:26px">${esc(p.name)}</p>${cardHTML(id)}<button class="btn dark wide" id="nextb" data-act="next" ${R.seen?"":"disabled"}>${last?"Kaikki ovat nähneet. Aloitetaan!":`Valmis. Anna puhelin: ${esc(nx.name)}`}</button></div>`;
+}
+function fmt(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function vPlay(){
+  const R=S.round,st=P(R.starter),T=S.set.timer;
+  const how=R.mode==="kysymys"
+    ?`<p>Laskekaa yhdessä <b>3, 2, 1</b> ja vastatkaa kaikki omaan kysymykseenne samaan aikaan. Näyttäkää sitten kaikkien kysymys ja perustelkaa vastauksenne.</p><button class="btn white sm" data-act="showq">${R.showQ?"Piilota kysymys":"Näytä kaikkien kysymys"}</button>${R.showQ?`<div class="qbox">${esc(R.q)}</div>`:""}`
+    :`<p>Jokainen sanoo vuorollaan yhden sanan, joka liittyy omaan sanaansa. Käykää kierros tai kaksi, sitten keskustelkaa.</p>${R.mode==="lahi"?`<p class="muted">Lähisana: huijarilla on vähän eri sana, eikä hän tiedä olevansa huijari. Sinäkin voit olla huijari.</p>`:""}`;
+  const tm=T?`<div class="timer"><div class="ring${R.tLeft<=0?" end":""}" id="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="#fff" stroke="#1b1220" stroke-width="3"/><circle id="rarc" cx="60" cy="60" r="44" fill="none" stroke="#e3392e" stroke-width="14" stroke-dasharray="276.5" stroke-dashoffset="${276.5*(1-R.tLeft/T)}" stroke-linecap="round"/></svg><b id="tnum">${R.tLeft<=0?"0:00":fmt(R.tLeft)}</b></div><div class="btnrow"><button class="btn sm" id="tbtn" data-act="tstart">${R.run?"Tauko":R.tLeft<T&&R.tLeft>0?"Jatka":R.tLeft<=0?"Uudestaan":"Käynnistä ajastin"}</button>${R.tLeft<T?`<button class="btn white sm" data-act="treset">Nollaa</button>`:""}</div><p id="tmsg" style="margin:0;color:#fff;font-weight:800">${R.tLeft<=0?"Aika loppui. Äänestäkää!":""}</p></div>`:"";
+  return `<div class="stage">
+  <div class="big" style="text-align:left"><div class="playhead"><div class="av">${face(st)}</div><div><p class="muted" style="margin:0">Aloittaja</p><p class="who" style="font-size:clamp(28px,8vw,40px)">${esc(st.name)}</p><p style="margin:0">Vuoro kiertää <b>${R.dir}</b>.</p></div></div><div style="margin-top:12px">${how}</div></div>
+  ${tm}
+  <button class="btn dark wide" data-act="tovote">Äänestykseen</button>
+  <div class="btnrow"><button class="lnk" style="color:#fff" data-act="peek">Unohtuiko oma sana?</button><button class="lnk" style="color:#fff" data-act="quit">Lopeta kierros</button></div>
+  </div>`;
+}
+function vPeek(){
+  const R=S.round;
+  if(!R.pk)return `<div class="stage"><p class="verdict">Kuka haluaa katsoa?</p><div class="vote">${R.order.map(id=>`<button class="vbtn" data-act="pk" data-id="${id}">${face(P(id))}<span>${esc(P(id).name)}</span></button>`).join("")}</div><button class="btn white wide" data-act="toplay">Takaisin peliin</button></div>`;
+  return `<div class="stage"><p class="verdict" style="font-size:26px">${esc(P(R.pk).name)}</p>${cardHTML(R.pk)}<button class="btn dark wide" data-act="toplay">Takaisin peliin</button></div>`;
+}
+function vVote(){
+  const R=S.round;
+  return `<div class="stage"><p class="verdict">Kenet porukka äänesti ulos?</p><p style="color:#fff;text-align:center;margin:0">Äänestäkää ääneen sormella osoittaen 3, 2, 1. Tasapelissä uusi äänestys tasapelin kesken.</p>
+  <div class="vote">${R.order.map(id=>`<button class="vbtn" data-act="pick" data-id="${id}" aria-pressed="${R.voted===id}">${face(P(id))}<span>${esc(P(id).name)}</span></button>`).join("")}${S.set.chaos?`<button class="vbtn none" data-act="pick" data-id="none" aria-pressed="${R.voted==="none"}">Ei huijaria</button>`:""}</div>
+  <button class="btn dark wide" data-act="reveal" ${R.voted?"":"disabled"}>Paljasta</button><button class="lnk" style="color:#fff" data-act="toplay">Takaisin keskusteluun</button></div>`;
+}
+function outcome(){
+  const R=S.round,v=R.voted,civ=R.order.filter(id=>!R.imps.includes(id)),d={};
+  const give=(ids,n)=>ids.forEach(id=>d[id]=(d[id]||0)+n);
+  let head,txt,needGuess=false;
+  if(R.chaos==="none"){if(v==="none"){head="Oikein! Huijaria ei ollut.";txt="Kaikki saavat pisteen.";give(R.order,1)}else{head="Huijaria ei ollut lainkaan!";txt=`${P(v).name} oli syytön, kuten kaikki muutkin.`}}
+  else if(R.chaos==="all"){head="Kaikki olivat huijareita!";txt="Jokaisella oli eri rooli. Kukaan ei saa pisteitä, mutta oliko kukaan epäluuloinen?"}
+  else if(v==="none"||!R.imps.includes(v)){head=v==="none"?"Väärin! Huijari oli joukossa.":`${P(v).name} oli syytön!`;txt=`Huijari${R.imps.length>1?"t":""} selvisi${R.imps.length>1?"vät":""}: +2 pistettä.`;give(R.imps,2)}
+  else{
+    if(R.mode!=="kysymys"&&R.guess==null){needGuess=true;head=`${P(v).name} jäi kiinni!`;txt="Viimeinen mahdollisuus: huijari arvaa sanan ääneen."}
+    else if(R.guess){head=`${P(v).name} jäi kiinni, mutta arvasi sanan!`;txt="Huijarit saavat +1.";give(R.imps,1)}
+    else{head=`${P(v).name} oli huijari!`;txt="Muut saavat +1.";give(civ,1)}
+  }
+  return {head,txt,needGuess,d};
+}
+function scoreList(delta){
+  const rows=S.players.map(p=>({p,s:S.scores[p.id]||0})).sort((a,b)=>b.s-a.s),mx=Math.max(1,...rows.map(r=>r.s));
+  return `<ul class="score">${rows.map(r=>`<li><span class="nm">${esc(r.p.name)}</span><span class="tr"><i style="width:${r.s/mx*100}%"></i></span><span class="pt">${r.s}${delta&&delta[r.p.id]?`<em>+${delta[r.p.id]}</em>`:""}</span></li>`).join("")}</ul>`;
+}
+function vResult(){
+  const R=S.round,o=outcome();
+  if(!o.needGuess&&!R.scored){for(const[id,n]of Object.entries(o.d))S.scores[id]=(S.scores[id]||0)+n;R.scored=true;R.delta=o.d;save()}
+  const imps=R.order.filter(id=>R.imps.includes(id));
+  let facts="";
+  if(R.mode==="kysymys")facts=`<div><span>Kaikkien kysymys</span><b>${esc(R.q)}</b></div>${R.chaos?"":`<div><span>Huijarin kysymys</span><b>${esc(R.iq)}</b></div>`}`;
+  else facts=R.chaos==="all"?`<div><span>Aihe</span><b>${esc(R.cat)}</b></div>`:`<div><span>Sana</span><b>${esc(R.word)}</b></div>${R.mode==="lahi"&&!R.chaos?`<div><span>Huijarin sana</span><b>${esc(R.iword)}</b></div>`:""}<div><span>Aihe</span><b>${esc(R.cat)}</b></div>`;
+  facts+=`<div><span>${imps.length===1?"Huijari":"Huijarit"}</span><b>${imps.length?esc(imps.map(id=>P(id).name).join(", ")):"Ei ketään"}</b></div>`;
+  const showLine=!o.needGuess;
+  return `<div class="stage"><p class="verdict">${esc(o.head)}</p>
+  ${showLine?lineup(R.order.map(P),R.imps):`<div class="big"><div class="av">${face(P(R.voted),{disg:true})}</div><p style="font-weight:700;margin:6px 0 0">${esc(o.txt)}</p></div>`}
+  ${o.needGuess?`<p style="color:#fff;text-align:center;margin:0">Kun huijari on sanonut arvauksensa, valitse:</p><div class="btnrow"><button class="btn" data-act="guess" data-v="1">Arvasi oikein</button><button class="btn white" data-act="guess" data-v="0">Arvasi väärin</button></div>`
+  :`<div class="panel" style="margin:0"><p style="font-weight:700">${esc(o.txt)}</p><div class="facts">${facts}</div></div><div class="panel" style="margin:0"><h2>Pisteet</h2>${scoreList(R.delta)}</div>
+  <div class="btnrow" style="flex-wrap:nowrap"><button class="btn dark" style="flex:2" data-act="start">Uusi kierros</button><button class="btn white" style="flex:1" data-act="setup">Asetukset</button></div>`}
+  </div>`;
+}
+
+/* ---------- Peli ---------- */
+function pickWord(c){
+  const u=S.used[c.id]||[];let pool=c.words.filter(w=>!u.includes(w));
+  if(!pool.length){S.used[c.id]=[];pool=c.words.slice()}
+  const w=pool[rand(pool.length)];(S.used[c.id]=S.used[c.id]||[]).push(w);return w;
+}
+function near(c,w){
+  const cl=c.clusters.find(g=>g.includes(w))||[];let o=cl.filter(x=>x!==w);
+  if(!o.length)o=c.words.filter(x=>x!==w);return o[rand(o.length)];
+}
+function newRound(){
+  const st=S.set,ids=S.players.map(p=>p.id),n=ids.length;
+  if(n<3)return toast("Tarvitaan vähintään 3 pelaajaa.");
+  const cats=allCats().filter(c=>st.cats.includes(c.id)&&c.words.length>=2);
+  if(st.mode!=="kysymys"&&!cats.length)return toast("Valitse ainakin yksi aihe.");
+  const mx=maxImp(n),k=st.rnd?1+rand(mx):Math.min(st.imp,mx);
+  let chaos=null;if(st.chaos&&Math.random()<.12)chaos=Math.random()<.5?"all":"none";
+  const mixed=shuffle(ids),imps=chaos==="all"?ids.slice():chaos==="none"?[]:mixed.slice(0,k);
+  const R={mode:st.mode,order:ids,imps,chaos,idx:0,ready:false,seen:false,content:{},voted:null,guess:null,scored:false,showQ:false,tLeft:st.timer,run:false,pk:null};
+  if(st.mode==="kysymys"){
+    const u=S.used._q||[];let pool=QS.map((_,i)=>i).filter(i=>!u.includes(i));if(!pool.length){S.used._q=[];pool=QS.map((_,i)=>i)}
+    const qi=pool[rand(pool.length)];(S.used._q=S.used._q||[]).push(qi);R.q=QS[qi][0];R.iq=QS[qi][1];
+    const others=shuffle(QS.flat().filter(q=>q!==R.q));
+    ids.forEach((id,i)=>R.content[id]={t:"q",x:chaos==="all"?others[i%others.length]:imps.includes(id)?R.iq:R.q});
+  }else{
+    const c=cats[rand(cats.length)],w=pickWord(c);R.cat=c.name;R.word=w;R.iword=st.mode==="lahi"?near(c,w):null;
+    const pool=shuffle(c.words);
+    ids.forEach((id,i)=>{
+      if(!imps.includes(id))R.content[id]={t:"word",x:w};
+      else if(st.mode==="lahi")R.content[id]={t:"word",x:chaos==="all"?pool[i%pool.length]:R.iword};
+      else R.content[id]={t:"imp",hint:st.hint?c.name:null};
+    });
+  }
+  let s=ids[rand(n)];if(imps.includes(s)&&chaos!=="all")s=ids[rand(n)];
+  R.starter=s;R.dir=Math.random()<.5?"myötäpäivään":"vastapäivään";
+  S.round=R;S.view="pass";stopT();save();render();window.scrollTo(0,0);
+}
+function stopT(){if(tick){clearInterval(tick);tick=null}if(S.round)S.round.run=false}
+function updT(){
+  const R=S.round,T=S.set.timer,n=document.getElementById("tnum");if(!n||!R)return;
+  n.textContent=fmt(Math.max(0,R.tLeft));
+  const a=document.getElementById("rarc");if(a)a.setAttribute("stroke-dashoffset",String(276.5*(1-R.tLeft/T)));
+  document.getElementById("ring").classList.toggle("end",R.tLeft<=0);
+  const b=document.getElementById("tbtn");if(b)b.textContent=R.run?"Tauko":R.tLeft<=0?"Uudestaan":R.tLeft<T?"Jatka":"Käynnistä ajastin";
+  const m=document.getElementById("tmsg");if(m)m.textContent=R.tLeft<=0?"Aika loppui. Äänestäkää!":"";
+}
+function alarm(){
+  try{navigator.vibrate&&navigator.vibrate([300,150,300,150,500])}catch(e){}
+  try{if(!actx)return;[0,.35,.7].forEach(t=>{const o=actx.createOscillator(),g=actx.createGain();o.type="square";o.frequency.value=880;g.gain.setValueAtTime(.18,actx.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+t+.3);o.connect(g).connect(actx.destination);o.start(actx.currentTime+t);o.stop(actx.currentTime+t+.31)})}catch(e){}
+}
+function tToggle(){
+  const R=S.round,T=S.set.timer;
+  if(R.run){stopT();render();return}
+  if(R.tLeft<=0)R.tLeft=T;
+  try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume()}catch(e){}
+  R.run=true;const end=Date.now()+R.tLeft*1000;
+  tick=setInterval(()=>{R.tLeft=Math.max(0,Math.ceil((end-Date.now())/1000));if(R.tLeft<=0){stopT();alarm();render();return}updT()},250);
+  render();
+}
+function toast(msg){
+  let t=document.querySelector(".toast");if(!t){t=document.createElement("div");t.className="toast";t.setAttribute("role","status");document.body.appendChild(t)}
+  t.textContent=msg;clearTimeout(toastT);toastT=setTimeout(()=>t.remove(),2600);
+}
+
+/* ---------- Asennus puhelimeen ---------- */
+let instEv=null,instHide=false;
+const standalone=()=>{try{return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}catch(e){return false}};
+const ios=()=>/iphone|ipad|ipod/i.test(navigator.userAgent||"")||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const hosted=()=>/github\.io$|^localhost$|^127\./.test(location.hostname||"");
+function installHTML(){
+  if(instHide||standalone()||!hosted())return "";
+  if(instEv)return `<div class="panel" style="margin:0 0 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><p style="margin:0;font-weight:700">Asenna peli puhelimeen. Toimii myös ilman nettiä.</p><div class="btnrow"><button class="btn sm" data-act="install">Asenna</button><button class="lnk" data-act="insthide">Ei nyt</button></div></div>`;
+  if(ios())return `<div class="panel" style="margin:0 0 16px"><p style="margin:0"><b>Asenna iPhoneen:</b> paina Safarin jakopainiketta (neliö ja nuoli ylös) ja valitse <b>Lisää Koti-valikkoon</b>.</p><button class="lnk" data-act="insthide">Piilota</button></div>`;
+  return "";
+}
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEv=e;if(S.view==="setup"&&!(document.activeElement&&document.activeElement.id==="pname"))render()});
+window.addEventListener("appinstalled",()=>{instEv=null;instHide=true;if(S.view==="setup")render()});
+if("serviceWorker" in navigator&&hosted()){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})})}
+
+/* ---------- Piirto ja tapahtumat ---------- */
+function render(){
+  if(S.view!=="play"&&tick)stopT();
+  const v=S.view,app=document.getElementById("app");
+  app.innerHTML=v==="pass"?vPass():v==="play"?vPlay():v==="peek"?vPeek():v==="vote"?vVote():v==="result"?vResult():vSetup();
+  const hc=document.getElementById("hold");
+  if(hc){
+    const on=e=>{e.preventDefault();if(e.pointerId!=null&&hc.setPointerCapture){try{hc.setPointerCapture(e.pointerId)}catch(_){}}hc.classList.add("open");if(S.view==="pass"&&!S.round.seen){S.round.seen=true;const b=document.getElementById("nextb");if(b)b.disabled=false}};
+    const off=()=>hc.classList.remove("open");
+    hc.addEventListener("pointerdown",on);
+    ["pointerup","pointercancel","lostpointercapture","blur","keyup"].forEach(t=>hc.addEventListener(t,off));
+    hc.addEventListener("contextmenu",e=>e.preventDefault());
+    hc.addEventListener("keydown",e=>{if(e.key===" "||e.key==="Enter")on(e)});
+  }
+}
+function act(a,el){
+  const st=S.set,R=S.round,id=el.dataset.id,v=el.dataset.v;
+  if(a!=="sreset")confirmKey=null;
+  switch(a){
+    case "rm":S.players=S.players.filter(p=>p.id!==id);delete S.scores[id];break;
+    case "mode":st.mode=v;break;
+    case "imp":st.imp=Math.min(maxImp(Math.max(S.players.length,3)),Math.max(1,st.imp+Number(v)));break;
+    case "rnd":st.rnd=el.checked;break;
+    case "hint":st.hint=el.checked;break;
+    case "chaos":st.chaos=el.checked;break;
+    case "timer":st.timer=Number(v);break;
+    case "cat":st.cats=st.cats.includes(id)?st.cats.filter(x=>x!==id):st.cats.concat(id);break;
+    case "catall":st.cats=allCats().map(c=>c.id);break;
+    case "catnone":st.cats=[];break;
+    case "csave":{
+      const nm=document.getElementById("cname").value.trim(),ws=[...new Set(document.getElementById("cwords").value.split(/\n|,/).map(w=>w.trim()).filter(Boolean))];
+      if(!nm)return toast("Anna aiheelle nimi.");
+      if(ws.length<2)return toast("Kirjoita vähintään kaksi sanaa.");
+      const cid="c"+(++S.seq);S.custom.unshift({id:cid,name:nm.slice(0,30),words:ws.map(w=>w.slice(0,40))});st.cats.push(cid);toast(`Aihe "${nm}" tallennettu ja valittu.`);break}
+    case "cdel":S.custom=S.custom.filter(c=>c.id!==id);st.cats=st.cats.filter(x=>x!==id);delete S.used[id];break;
+    case "sreset":if(confirmKey!=="sreset"){confirmKey="sreset"}else{S.scores={};confirmKey=null;toast("Pisteet nollattu.")}break;
+    case "install":if(instEv){const ev=instEv;instEv=null;try{ev.prompt();ev.userChoice.then(()=>render()).catch(()=>{})}catch(e){}}break;
+    case "insthide":instHide=true;break;
+    case "start":return newRound();
+    case "ready":R.ready=true;break;
+    case "next":R.idx++;R.ready=false;R.seen=false;if(R.idx>=R.order.length){S.view="play"}break;
+    case "showq":R.showQ=!R.showQ;break;
+    case "tstart":return tToggle();
+    case "treset":stopT();R.tLeft=st.timer;break;
+    case "tovote":S.view="vote";break;
+    case "peek":R.pk=null;S.view="peek";break;
+    case "pk":R.pk=id;break;
+    case "toplay":S.view="play";break;
+    case "pick":R.voted=id;break;
+    case "reveal":S.view="result";break;
+    case "guess":R.guess=v==="1";break;
+    case "setup":case "quit":S.view="setup";S.round=null;break;
+    default:return;
+  }
+  save();render();
+  if(["next","ready","reveal","tovote","setup","quit","peek","toplay","guess"].includes(a))window.scrollTo(0,0);
+}
+document.addEventListener("click",e=>{const el=e.target.closest("[data-act]");if(!el||el.type==="checkbox"||el.disabled)return;act(el.dataset.act,el)});
+document.addEventListener("change",e=>{const el=e.target;if(el.matches('input[type=checkbox][data-act]'))act(el.dataset.act,el)});
+document.addEventListener("submit",e=>{
+  if(e.target.id!=="addf")return;e.preventDefault();
+  const inp=document.getElementById("pname"),nm=inp.value.trim().slice(0,18);
+  if(!nm)return;
+  if(S.players.length>=20)return toast("Enintään 20 pelaajaa.");
+  if(S.players.some(p=>p.name.toLowerCase()===nm.toLowerCase()))return toast("Tämä nimi on jo listalla.");
+  const pid="p"+(++S.seq);S.players.push({id:pid,name:nm,c:COLORS[S.seq%COLORS.length]});
+  save();render();const ni=document.getElementById("pname");if(ni)ni.focus();
+});
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
