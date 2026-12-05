@@ -18,8 +18,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE occasion: a loud party game for friends around one phone
-   IDEA a police line-up: suspects stand in front of a height wall, one wears a disguise
-   PICTURE the line-up of the group's own characters; the secret card stamped "Salainen"
+   IDEA a stack of secret role cards passed around the table
+   PICTURE the secret card stamped "Salainen", names set large
    COLOUR tomato red ground, lemon wall, white sticker panels, near-black ink; fixed palette in both themes
    TYPE Archivo Black for names and words, Rubik for everything else
    LAYOUT one centred column up to 640px; line-up on top, panels below, start button pinned to the bottom */
@@ -33,16 +33,6 @@ button,input,textarea{font:inherit;color:inherit}
 h1{font:400 clamp(34px,9vw,50px)/1.05 'Archivo Black',Impact,sans-serif;letter-spacing:-.02em;color:#fff;margin:0}
 .sub{color:#fff;margin:4px 0 0;font-weight:500}
 h2{font:400 21px/1.15 'Archivo Black',Impact,sans-serif;margin:0 0 12px;letter-spacing:-.01em}
-.lineup{position:relative;height:250px;background-color:var(--wall);background-image:linear-gradient(to top,rgba(27,18,32,.22) 0 2px,transparent 2px);background-size:100% 40px;background-position:0 bottom 47px;border:3px solid var(--ink);border-radius:20px;overflow:hidden;box-shadow:0 6px 0 var(--ink)}
-.lineup .tk{position:absolute;left:8px;font:700 12px Rubik;color:rgba(27,18,32,.6)}
-.lineup .row{position:absolute;inset:0 0 0 40px;display:flex;align-items:flex-end;gap:2px;overflow-x:auto;padding-right:10px;scrollbar-width:none}
-.lineup.empty{display:grid;place-items:center;padding:20px 20px 20px 52px;text-align:center;font-weight:700}
-.sus{margin:0;flex:0 0 auto;width:82px;display:flex;flex-direction:column;align-items:center}
-.sus svg{display:block;height:100%;width:auto}
-.sus figcaption{width:100%;height:46px;background:var(--ink);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;padding:2px 4px;border-radius:6px 6px 0 0}
-.sus figcaption b{font:400 13px 'Archivo Black',sans-serif;color:var(--wall)}
-.sus figcaption span{font-size:13px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lineup.many .sus{width:64px}
 .panel{background:var(--paper);border:3px solid var(--ink);border-radius:20px;box-shadow:0 5px 0 var(--ink);padding:18px;margin-top:16px}
 .panel p{margin:0 0 10px}
 .muted{color:var(--muted);font-size:15px}
@@ -88,6 +78,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,.card:focus-visi
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .custom input,.custom textarea{width:100%;border:3px solid var(--ink);border-radius:14px;padding:10px 12px;font-size:16px;background:#fff;margin-bottom:8px}
 .custom textarea{min-height:110px;resize:vertical}
+.custom textarea.tall{min-height:320px}
+.custom label{display:block;margin:4px 0 6px}
+.tlist{list-style:none;margin:0;padding:0}
+.tlist li{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:2px solid var(--soft)}
+.tlist li:first-child{border-top:0}
+.tlist b{display:block}
+.tb{display:flex;gap:8px}
 details.panel summary{font:400 21px 'Archivo Black',sans-serif;cursor:pointer;min-height:32px}
 details.panel ol,details.panel ul{padding-left:22px;margin:10px 0}
 details.panel li{margin-bottom:6px}
@@ -99,8 +96,6 @@ details.panel li{margin-bottom:6px}
 .dots i{width:12px;height:12px;border-radius:50%;border:2px solid #fff}
 .dots i.on{background:#fff}
 .big{background:#fff;border:3px solid var(--ink);border-radius:24px;box-shadow:0 8px 0 var(--ink);padding:22px;text-align:center}
-.big .av{height:170px;display:flex;justify-content:center}
-.big .av svg{height:100%;width:auto}
 .who{font:400 clamp(34px,10vw,54px)/1.05 'Archivo Black',sans-serif;letter-spacing:-.02em;margin:8px 0 4px;overflow-wrap:anywhere}
 .card{position:relative;min-height:360px;background:#fff;border:3px solid var(--ink);border-radius:24px;box-shadow:0 8px 0 var(--ink);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;cursor:pointer;overflow:hidden}
 .cover,.reveal{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
@@ -115,12 +110,8 @@ details.panel li{margin-bottom:6px}
 .reveal h3.qq{font-size:clamp(24px,6.5vw,34px);line-height:1.15}
 .reveal p{margin:6px 0 0;max-width:30em}
 .reveal.imp{background:var(--ink);color:#fff}
-.reveal.imp .av{height:150px}
-.reveal.imp .av svg{height:100%;width:auto}
 .reveal.imp h3{color:var(--wall)}
 .playhead{display:flex;align-items:center;gap:14px;text-align:left}
-.playhead .av{height:110px;flex:none}
-.playhead .av svg{height:100%;width:auto}
 .timer{display:flex;flex-direction:column;align-items:center;gap:12px}
 .ring{position:relative;width:min(62vw,220px);aspect-ratio:1}
 .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
@@ -129,8 +120,7 @@ details.panel li{margin-bottom:6px}
 .btnrow{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 .qbox{background:var(--soft);border:2px dashed var(--ink);border-radius:14px;padding:12px;margin-top:10px;font-weight:700}
 .vote{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
-.vbtn{border:3px solid var(--ink);border-radius:16px;background:#fff;padding:8px 6px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;font-weight:700;min-height:44px}
-.vbtn svg{height:84px;width:auto}
+.vbtn{border:3px solid var(--ink);border-radius:16px;background:#fff;padding:10px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:18px;min-height:72px}
 .vbtn span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vbtn[aria-pressed=true]{background:var(--wall);box-shadow:0 0 0 4px var(--ink)}
 .vbtn.none{justify-content:center;font-size:15px}
@@ -146,7 +136,7 @@ details.panel li{margin-bottom:6px}
 .score .pt{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 .score em{font-style:normal;color:#0f7b4a;font-weight:800;margin-left:4px}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;z-index:9;max-width:calc(100% - 32px);text-align:center}
-@media(max-width:480px){.modes{grid-template-columns:minmax(0,1fr)}.mode{display:flex;flex-direction:column}.lineup{height:220px}.sus{width:70px}.big .av{height:140px}}
+@media(max-width:480px){.modes{grid-template-columns:minmax(0,1fr)}.mode{display:flex;flex-direction:column}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -257,19 +247,16 @@ const QS=[
 ["Mitä tekisit, jos olisit päivän näkymätön?","Mitä tekisit, jos olisit päivän presidentti?"]
 ];
 const COLORS=["#2f6df6","#0fa36b","#ff8a1c","#8a5cf6","#00a7c7","#ff5fa2","#1b1220","#a0522d","#e8336b","#4c9a2a","#6c3fb5","#0d5c8c"];
-const SKINS=["#f9d3b4","#f1c09a","#e0a777","#c68650","#9c6338","#6e4426"];
-const HAIRS=["#2a1b12","#5a3820","#b5651d","#e8c06b","#1b1220","#7a2d14","#c0c0c0"];
 const LS="kukahuijaa.v1";
 const MODES={sana:["Klassinen","Huijari ei saa sanaa. Muut saavat saman sanan."],lahi:["Lähisana","Huijari saa vähän eri sanan eikä tiedä olevansa huijari."],kysymys:["Kysymys","Kaikki vastaavat kysymykseen. Huijarin kysymys on eri."]};
 const TIMES=[[0,"Ei ajastinta"],[60,"1 min"],[120,"2 min"],[180,"3 min"],[300,"5 min"]];
 
-const def=()=>({players:[],set:{mode:"sana",imp:1,rnd:false,cats:CATS.map(c=>c[0]),hint:true,timer:120,chaos:false},scores:{},used:{},custom:[],round:null,view:"setup",seq:0});
+const def=()=>({players:[],set:{mode:"sana",imp:1,rnd:false,cats:CATS.map(c=>c[0]),hint:true,timer:120,chaos:false},scores:{},used:{},custom:[],edits:{},round:null,view:"setup",ed:null,draft:null,seq:0});
 let S=def(),tick=null,actx=null,toastT=null,confirmKey=null;
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const rand=n=>Math.floor(Math.random()*n);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
-const hash=s=>{let h=2166136261;for(const ch of s){h^=ch.codePointAt(0);h=Math.imul(h,16777619)}return h>>>0};
 const P=id=>S.players.find(p=>p.id===id)||{id,name:"?",c:"#888"};
 const maxImp=n=>Math.max(1,Math.floor((n-1)/2));
 const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
@@ -277,37 +264,51 @@ function boot(d){
   let x=d&&d.players?d:null;
   if(!x){try{x=JSON.parse(localStorage.getItem(LS)||"null")}catch(e){x=null}}
   if(x&&typeof x==="object"){S=Object.assign(def(),x);S.set=Object.assign(def().set,x.set||{})}
-  if(S.view!=="setup"&&!S.round)S.view="setup";
+  if(!["setup","topics","edit"].includes(S.view)&&!S.round)S.view="setup";
   if(S.round)S.round.run=false;
   try{window.claude?.hot?.snapshot?.(()=>S)}catch(e){}
   render();
 }
 function allCats(){
-  const b=CATS.map(([id,name,txt])=>{const clusters=txt.split("|").map(g=>g.split(",").map(w=>w.trim()).filter(Boolean));return{id,name,clusters,words:clusters.flat(),own:false}});
+  const b=CATS.map(([id,name,txt])=>{
+    let clusters=txt.split("|").map(g=>g.split(",").map(w=>w.trim()).filter(Boolean)),nm=name;const e=S.edits[id];
+    if(e){nm=e.name||name;const keep=new Set(e.words);clusters=clusters.map(g=>g.filter(w=>keep.has(w))).filter(g=>g.length);const had=new Set(clusters.flat()),extra=e.words.filter(w=>!had.has(w));if(extra.length)clusters.push(extra)}
+    return{id,name:nm,clusters,words:clusters.flat(),own:false,edited:!!e}});
   const c=S.custom.map(k=>({id:k.id,name:k.name,clusters:[k.words],words:k.words,own:true}));
   return c.concat(b);
 }
 
-/* ---------- Hahmot ---------- */
-function face(p,o){
-  o=o||{};
-  const h=hash(p.id+p.name),skin=SKINS[h%SKINS.length],hair=HAIRS[(h>>>4)%HAIRS.length],st=(h>>>8)%5,c=p.c;
-  let back="",hr="";
-  if(st===0)hr=`<path d="M23 50 Q22 20 50 19 Q78 20 77 50 Q72 33 50 31 Q28 33 23 50Z" fill="${hair}"/>`;
-  if(st===1)hr=`<path d="M23 46 Q24 16 50 16 Q76 16 77 46Z" fill="${c}"/><path d="M50 16 Q76 16 77 46 L50 46Z" fill="#000" opacity=".15"/><path d="M48 40 H88 Q88 47 79 47 H48Z" fill="${c}"/><circle cx="50" cy="17" r="3" fill="#fff" opacity=".7"/>`;
-  if(st===2)hr=`<circle cx="50" cy="15" r="10" fill="${hair}"/><path d="M23 50 Q22 21 50 21 Q78 21 77 50 Q70 31 50 30 Q30 31 23 50Z" fill="${hair}"/>`;
-  if(st===3)hr=`<path d="M24 47 L27 22 L36 32 L41 14 L50 29 L58 13 L64 31 L73 20 L76 47 Q50 31 24 47Z" fill="${hair}"/>`;
-  if(st===4){back=`<path d="M21 52 Q19 17 50 17 Q81 17 79 52 L83 96 L17 96Z" fill="${hair}"/>`;hr=`<path d="M24 47 Q25 21 50 21 Q75 21 76 47 Q63 30 41 34 Q30 38 24 47Z" fill="${hair}"/>`}
-  const eyes=o.disg
-    ?`<path d="M33 40 Q40 35 47 40 M53 40 Q60 35 67 40" stroke="#1b1220" stroke-width="3.6" fill="none" stroke-linecap="round"/><circle cx="40" cy="50" r="8" fill="#fff" fill-opacity=".45" stroke="#1b1220" stroke-width="3.2"/><circle cx="60" cy="50" r="8" fill="#fff" fill-opacity=".45" stroke="#1b1220" stroke-width="3.2"/><path d="M48 50 H52" stroke="#1b1220" stroke-width="3"/><circle cx="41" cy="51" r="2.6" fill="#1b1220"/><circle cx="61" cy="51" r="2.6" fill="#1b1220"/><ellipse cx="50" cy="59" rx="6" ry="7" fill="${skin}" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/><path d="M35 67 Q42 60 50 65 Q58 60 65 67 Q57 72 50 68 Q43 72 35 67Z" fill="#1b1220"/>`
-    :`<path d="M36 ${42+(h%3)} H45 M55 ${42+(h%3)} H64" stroke="${hair}" stroke-width="2.6" stroke-linecap="round"/><circle cx="41" cy="50" r="3.5" fill="#1b1220"/><circle cx="59" cy="50" r="3.5" fill="#1b1220"/><circle cx="42.2" cy="48.8" r="1.1" fill="#fff"/><circle cx="60.2" cy="48.8" r="1.1" fill="#fff"/><circle cx="34" cy="59" r="4" fill="#ff6b6b" opacity=".3"/><circle cx="66" cy="59" r="4" fill="#ff6b6b" opacity=".3"/><path d="M42 62 Q50 ${67+(h>>>12)%4} 58 62" stroke="#1b1220" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
-  return `<svg viewBox="0 0 100 120" aria-hidden="true">${back}<path d="M12 121 Q12 80 50 79 Q88 80 88 121Z" fill="${c}"/><path d="M50 79 Q88 80 88 121 H50Z" fill="#000" opacity=".14"/><path d="M40 80 L50 91 L60 80" fill="none" stroke="#fff" stroke-width="3" opacity=".75"/><rect x="43" y="66" width="14" height="15" fill="${skin}"/><rect x="43" y="66" width="14" height="6" fill="#000" opacity=".1"/><circle cx="24" cy="52" r="5" fill="${skin}"/><circle cx="76" cy="52" r="5" fill="${skin}"/><circle cx="50" cy="50" r="26" fill="${skin}"/><path d="M50 24 A26 26 0 0 1 50 76 A19 26 0 0 0 50 24Z" fill="#000" opacity=".07"/>${hr}${eyes}</svg>`;
+/* ---------- Aiheiden hallinta ---------- */
+const origWords=id=>{const k=CATS.find(c=>c[0]===id);return k?k[2].split(/[|,]/).map(w=>w.trim()).filter(Boolean):[]};
+const usedCount=c=>(S.used[c.id]||[]).filter(w=>c.words.includes(w)).length;
+const anyUsed=()=>Object.values(S.used).some(u=>u&&u.length);
+function vTopics(){
+  const cats=allCats();
+  return `<div class="wrap">
+  <div class="top"><div><h1>Aiheet</h1><p class="sub">Muokkaa sanoja, tee omia aiheita ja nollaa käytetyt sanat.</p></div></div>
+  <div class="btnrow" style="justify-content:flex-start"><button class="btn" data-act="edit" data-id="new">Uusi oma aihe</button><button class="btn white" data-act="ureset" data-id="all" ${anyUsed()?"":"disabled"}>${confirmKey==="ureset:all"?"Varmasti? Nollaa kaikki":"Nollaa kaikki käytetyt"}</button></div>
+  <section class="panel"><p class="muted">Käytetty sana ei tule uudestaan ennen kuin aiheen kaikki sanat on käytetty. Nollaus tuo aiheen kaikki sanat heti takaisin peliin.</p>
+  <ul class="tlist">${cats.map(c=>{const u=usedCount(c);return `<li><div><b>${esc(c.name)}</b><span class="muted">${c.words.length} sanaa, käytetty ${u}${c.own?", oma aihe":c.edited?", muokattu":""}</span></div><div class="tb"><button class="btn white sm" data-act="ureset" data-id="${c.id}" ${u?"":"disabled"} aria-label="Nollaa aiheen ${esc(c.name)} käytetyt sanat">Nollaa</button><button class="btn sm" data-act="edit" data-id="${c.id}" aria-label="Muokkaa aihetta ${esc(c.name)}">Muokkaa</button></div></li>`}).join("")}</ul></section>
+  </div>
+  <div class="bar"><div class="in"><button class="btn dark wide" data-act="tosetup">Valmis</button></div></div>`;
 }
-function lineup(list,disg){
-  disg=disg||[];
-  if(!list.length)return `<div class="lineup empty"><p>Lisää vähintään kolme pelaajaa. Jokainen saa oman hahmon tähän riviin.</p></div>`;
-  const tk=[150,160,170,180].map((v,i)=>`<span class="tk" style="bottom:${54+i*40}px">${v}</span>`).join("");
-  return `<div class="lineup${list.length>6?" many":""}" role="img" aria-label="Pelaajat rivissä: ${esc(list.map(p=>p.name).join(", "))}">${tk}<div class="row">${list.map((p,i)=>{const hh=118+hash(p.name+p.id)%46;return `<figure class="sus"><div style="height:${hh}px">${face(p,{disg:disg.includes(p.id)})}</div><figcaption><b>${i+1}</b><span>${esc(p.name)}</span></figcaption></figure>`}).join("")}</div></div>`;
+function vEdit(){
+  const isNew=S.ed==="new",c=isNew?null:allCats().find(x=>x.id===S.ed);
+  if(!isNew&&!c){S.view="topics";return vTopics()}
+  const d=S.draft,nm=d?d.name:c?c.name:"",tx=d?d.text:c?c.words.join("\n"):"",u=c?usedCount(c):0;
+  const used=c?(S.used[c.id]||[]).filter(w=>c.words.includes(w)):[];
+  return `<div class="wrap">
+  <div class="top"><div><h1>${isNew?"Uusi oma aihe":"Muokkaa aihetta"}</h1>${c&&!c.own?`<p class="sub">Valmis aihe. Alkuperäiset sanat saa aina takaisin.</p>`:""}</div></div>
+  <section class="panel custom">
+    <label for="ename"><b>Nimi</b></label>
+    <input id="ename" maxlength="30" value="${esc(nm)}" placeholder="esim. Meidän porukka">
+    <label for="ewords"><b>Sanat</b> <span class="muted">yksi riville, vähintään kaksi</span></label>
+    <textarea id="ewords" class="tall" placeholder="Sana 1&#10;Sana 2&#10;Sana 3">${esc(tx)}</textarea>
+    ${c?`<p class="muted">Käytetty ${u}/${c.words.length}${used.length?": "+esc(used.join(", ")):""}.</p>`:`<p class="muted">Hyviä omia aiheita: kaverit, opettajat, sisäpiirin vitsit, yhteiset paikat ja reissut.</p>`}
+    ${c?`<div class="btnrow" style="justify-content:flex-start"><button class="btn white sm" data-act="ureset" data-id="${c.id}" ${u?"":"disabled"}>Nollaa käytetyt sanat</button>${c.edited?`<button class="btn white sm" data-act="erestore">${confirmKey==="erestore:"?"Varmasti? Palauta":"Palauta alkuperäiset"}</button>`:""}${c.own?`<button class="btn white sm" data-act="edel">${confirmKey==="edel:"?"Varmasti? Poista":"Poista aihe"}</button>`:""}</div>`:""}
+  </section>
+  </div>
+  <div class="bar"><div class="in"><button class="btn white" data-act="topics">Peruuta</button><button class="btn dark" style="flex:2" data-act="esave">Tallenna</button></div></div>`;
 }
 
 /* ---------- Näkymät ---------- */
@@ -319,7 +320,6 @@ function vSetup(){
   return `<div class="wrap">
   <div class="top"><div><h1>Kuka huijaa?</h1><p class="sub">Seurapeli 3–20 pelaajalle yhdellä puhelimella</p></div></div>
   ${installHTML()}
-  ${lineup(S.players)}
   <section class="panel"><h2>Pelaajat (${n})</h2>
     <form class="add" id="addf"><input id="pname" maxlength="18" autocomplete="off" placeholder="Pelaajan nimi" aria-label="Pelaajan nimi"><button class="btn sm" type="submit">Lisää</button></form>
     ${n?`<ul class="plist">${S.players.map(p=>`<li><i style="background:${p.c}"></i>${esc(p.name)}<button class="x" data-act="rm" data-id="${p.id}" aria-label="Poista ${esc(p.name)}">×</button></li>`).join("")}</ul>`:`<p class="muted" style="margin-top:10px">Kirjoita nimet siinä järjestyksessä, jossa puhelin kiertää.</p>`}
@@ -333,6 +333,7 @@ function vSetup(){
   </section>
   ${st.mode!=="kysymys"?`<section class="panel"><div class="rowline" style="margin-bottom:6px"><h2 style="margin:0">Aiheet</h2><div class="links"><button class="lnk" data-act="catall">Kaikki</button><button class="lnk" data-act="catnone">Ei mitään</button></div></div>
     <p class="muted">${sel.length} aihetta valittu, ${words} sanaa. Sanat eivät toistu ennen kuin aiheen kaikki sanat on käytetty.</p>
+    <button class="btn white sm" data-act="topics" style="margin-bottom:12px">Muokkaa aiheita ja sanoja</button>
     <div class="chips">${cats.map(c=>`<button class="chip" data-act="cat" data-id="${c.id}" aria-pressed="${st.cats.includes(c.id)}">${esc(c.name)}<small>${c.words.length}</small></button>`).join("")}</div>
   </section>`:`<section class="panel"><h2>Kysymykset</h2><p class="muted" style="margin:0">${QS.length} kysymysparia. Huijarin kysymykseen sopii samantyyppinen vastaus, mutta usein vähän pielessä.</p></section>`}
   <section class="panel"><h2>Asetukset</h2>
@@ -340,17 +341,10 @@ function vSetup(){
     <div class="opt" style="display:block"><b>Keskusteluaika</b><div class="seg" style="margin-top:8px">${TIMES.map(([v,t])=>`<button class="chip" data-act="timer" data-v="${v}" aria-pressed="${st.timer===v}">${t}</button>`).join("")}</div></div>
     <label class="opt"><div><b>Kaaoskierrokset</b><span class="muted">Joskus huijaria ei ole lainkaan, tai kaikki ovat huijareita.</span></div><input type="checkbox" class="sw" data-act="chaos" ${st.chaos?"checked":""}></label>
   </section>
-  <details class="panel custom"><summary>Omat sanat</summary>
-    <p class="muted" style="margin-top:10px">Tee porukalle oma aihe: sisäpiirin vitsit, kaverit, opettajat, paikat. Yksi sana riville, vähintään kaksi.</p>
-    <input id="cname" maxlength="30" placeholder="Aiheen nimi, esim. Meidän porukka" aria-label="Oman aiheen nimi">
-    <textarea id="cwords" placeholder="Sana 1&#10;Sana 2&#10;Sana 3" aria-label="Oman aiheen sanat"></textarea>
-    <button class="btn sm" data-act="csave">Tallenna aihe</button>
-    ${S.custom.length?`<ul class="plist">${S.custom.map(c=>`<li>${esc(c.name)} (${c.words.length})<button class="x" data-act="cdel" data-id="${c.id}" aria-label="Poista aihe ${esc(c.name)}">×</button></li>`).join("")}</ul>`:""}
-  </details>
-  ${hasScores?`<section class="panel"><div class="rowline"><h2 style="margin:0">Pisteet</h2><button class="lnk" data-act="sreset">${confirmKey==="sreset"?"Varmasti? Nollaa":"Nollaa pisteet"}</button></div>${scoreList()}</section>`:""}
+  ${hasScores?`<section class="panel"><div class="rowline"><h2 style="margin:0">Pisteet</h2><button class="lnk" data-act="sreset">${confirmKey==="sreset:"?"Varmasti? Nollaa":"Nollaa pisteet"}</button></div>${scoreList()}</section>`:""}
   <details class="panel"><summary>Näin pelataan</summary>
     <ol>
-      <li>Lisää pelaajat, valitse pelitila ja aiheet.</li>
+      <li>Lisää pelaajat, valitse pelitila ja aiheet. Aiheiden sanoja voi muokata, ja omia aiheita voi tehdä lisää.</li>
       <li>Puhelin kiertää. Jokainen katsoo roolinsa pitämällä sormea kortilla ja antaa puhelimen eteenpäin. Huijari ei saa sanaa.</li>
       <li>Sovellus arpoo aloittajan. Jokainen sanoo vuorollaan yhden sanan, joka liittyy salaiseen sanaan. Liian tarkka vihje paljastaa sanan huijarille, liian epämääräinen tekee sinusta epäillyn.</li>
       <li>Kierroksen tai kahden jälkeen keskustelkaa ja äänestäkää. Tasapelissä äänestetään uudestaan tasapelin kesken. Valitse äänestetty sovelluksesta.</li>
@@ -368,7 +362,7 @@ function vSetup(){
 }
 function cardHTML(id){
   const c=S.round.content[id];let inner;
-  if(c.t==="imp")inner=`<div class="reveal imp"><div class="av">${face(P(id),{disg:true})}</div><h3>Olet huijari</h3><p>${c.hint?`Aihe: <b>${esc(c.hint)}</b>. `:""}Et tiedä sanaa. Kuuntele muita ja bluffaa.</p></div>`;
+  if(c.t==="imp")inner=`<div class="reveal imp"><h3>Olet huijari</h3><p>${c.hint?`Aihe: <b>${esc(c.hint)}</b>. `:""}Et tiedä sanaa. Kuuntele muita ja bluffaa.</p></div>`;
   else if(c.t==="q")inner=`<div class="reveal"><p class="lab">Kysymyksesi</p><h3 class="qq">${esc(c.x)}</h3><p>Mieti vastaus valmiiksi. Älä kerro kysymystä muille.</p></div>`;
   else inner=`<div class="reveal"><p class="lab">Salainen sana</p><h3>${esc(c.x)}</h3><p>Sano vuorollasi yksi vihjesana. Älä sano itse sanaa.</p></div>`;
   return `<div class="card" id="hold" tabindex="0" role="button" aria-label="Pidä painettuna, niin näet roolisi"><div class="cover"><div class="stamp">Salainen</div><p><b>Pidä sormi kortilla.</b><br>Rooli näkyy vain niin kauan kuin painat.</p></div>${inner}</div>`;
@@ -376,7 +370,7 @@ function cardHTML(id){
 function vPass(){
   const R=S.round,ids=R.order,id=ids[R.idx],p=P(id),last=R.idx===ids.length-1,nx=last?null:P(ids[R.idx+1]);
   const dots=`<div class="dots" aria-label="Pelaaja ${R.idx+1} / ${ids.length}">${ids.map((_,i)=>`<i class="${i<=R.idx?"on":""}"></i>`).join("")}</div>`;
-  if(!R.ready)return `<div class="stage">${dots}<div class="big"><p class="muted" style="margin:0">Anna puhelin pelaajalle</p><div class="av">${face(p)}</div><p class="who">${esc(p.name)}</p><p class="muted">Muut eivät katso näyttöä.</p></div><button class="btn wide" data-act="ready">Olen ${esc(p.name)}</button><button class="lnk" style="color:#fff" data-act="quit">Lopeta kierros</button></div>`;
+  if(!R.ready)return `<div class="stage">${dots}<div class="big"><p class="muted" style="margin:0">Anna puhelin pelaajalle</p><p class="who">${esc(p.name)}</p><p class="muted">Muut eivät katso näyttöä.</p></div><button class="btn wide" data-act="ready">Olen ${esc(p.name)}</button><button class="lnk" style="color:#fff" data-act="quit">Lopeta kierros</button></div>`;
   return `<div class="stage">${dots}<p class="verdict" style="font-size:26px">${esc(p.name)}</p>${cardHTML(id)}<button class="btn dark wide" id="nextb" data-act="next" ${R.seen?"":"disabled"}>${last?"Kaikki ovat nähneet. Aloitetaan!":`Valmis. Anna puhelin: ${esc(nx.name)}`}</button></div>`;
 }
 function fmt(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
@@ -387,7 +381,7 @@ function vPlay(){
     :`<p>Jokainen sanoo vuorollaan yhden sanan, joka liittyy omaan sanaansa. Käykää kierros tai kaksi, sitten keskustelkaa.</p>${R.mode==="lahi"?`<p class="muted">Lähisana: huijarilla on vähän eri sana, eikä hän tiedä olevansa huijari. Sinäkin voit olla huijari.</p>`:""}`;
   const tm=T?`<div class="timer"><div class="ring${R.tLeft<=0?" end":""}" id="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="#fff" stroke="#1b1220" stroke-width="3"/><circle id="rarc" cx="60" cy="60" r="44" fill="none" stroke="#e3392e" stroke-width="14" stroke-dasharray="276.5" stroke-dashoffset="${276.5*(1-R.tLeft/T)}" stroke-linecap="round"/></svg><b id="tnum">${R.tLeft<=0?"0:00":fmt(R.tLeft)}</b></div><div class="btnrow"><button class="btn sm" id="tbtn" data-act="tstart">${R.run?"Tauko":R.tLeft<T&&R.tLeft>0?"Jatka":R.tLeft<=0?"Uudestaan":"Käynnistä ajastin"}</button>${R.tLeft<T?`<button class="btn white sm" data-act="treset">Nollaa</button>`:""}</div><p id="tmsg" style="margin:0;color:#fff;font-weight:800">${R.tLeft<=0?"Aika loppui. Äänestäkää!":""}</p></div>`:"";
   return `<div class="stage">
-  <div class="big" style="text-align:left"><div class="playhead"><div class="av">${face(st)}</div><div><p class="muted" style="margin:0">Aloittaja</p><p class="who" style="font-size:clamp(28px,8vw,40px)">${esc(st.name)}</p><p style="margin:0">Vuoro kiertää <b>${R.dir}</b>.</p></div></div><div style="margin-top:12px">${how}</div></div>
+  <div class="big" style="text-align:left"><div class="playhead"><div><p class="muted" style="margin:0">Aloittaja</p><p class="who" style="font-size:clamp(28px,8vw,40px)">${esc(st.name)}</p><p style="margin:0">Vuoro kiertää <b>${R.dir}</b>.</p></div></div><div style="margin-top:12px">${how}</div></div>
   ${tm}
   <button class="btn dark wide" data-act="tovote">Äänestykseen</button>
   <div class="btnrow"><button class="lnk" style="color:#fff" data-act="peek">Unohtuiko oma sana?</button><button class="lnk" style="color:#fff" data-act="quit">Lopeta kierros</button></div>
@@ -395,13 +389,13 @@ function vPlay(){
 }
 function vPeek(){
   const R=S.round;
-  if(!R.pk)return `<div class="stage"><p class="verdict">Kuka haluaa katsoa?</p><div class="vote">${R.order.map(id=>`<button class="vbtn" data-act="pk" data-id="${id}">${face(P(id))}<span>${esc(P(id).name)}</span></button>`).join("")}</div><button class="btn white wide" data-act="toplay">Takaisin peliin</button></div>`;
+  if(!R.pk)return `<div class="stage"><p class="verdict">Kuka haluaa katsoa?</p><div class="vote">${R.order.map(id=>`<button class="vbtn" data-act="pk" data-id="${id}"><span>${esc(P(id).name)}</span></button>`).join("")}</div><button class="btn white wide" data-act="toplay">Takaisin peliin</button></div>`;
   return `<div class="stage"><p class="verdict" style="font-size:26px">${esc(P(R.pk).name)}</p>${cardHTML(R.pk)}<button class="btn dark wide" data-act="toplay">Takaisin peliin</button></div>`;
 }
 function vVote(){
   const R=S.round;
   return `<div class="stage"><p class="verdict">Kenet porukka äänesti ulos?</p><p style="color:#fff;text-align:center;margin:0">Äänestäkää ääneen sormella osoittaen 3, 2, 1. Tasapelissä uusi äänestys tasapelin kesken.</p>
-  <div class="vote">${R.order.map(id=>`<button class="vbtn" data-act="pick" data-id="${id}" aria-pressed="${R.voted===id}">${face(P(id))}<span>${esc(P(id).name)}</span></button>`).join("")}${S.set.chaos?`<button class="vbtn none" data-act="pick" data-id="none" aria-pressed="${R.voted==="none"}">Ei huijaria</button>`:""}</div>
+  <div class="vote">${R.order.map(id=>`<button class="vbtn" data-act="pick" data-id="${id}" aria-pressed="${R.voted===id}"><span>${esc(P(id).name)}</span></button>`).join("")}${S.set.chaos?`<button class="vbtn none" data-act="pick" data-id="none" aria-pressed="${R.voted==="none"}">Ei huijaria</button>`:""}</div>
   <button class="btn dark wide" data-act="reveal" ${R.voted?"":"disabled"}>Paljasta</button><button class="lnk" style="color:#fff" data-act="toplay">Takaisin keskusteluun</button></div>`;
 }
 function outcome(){
@@ -429,10 +423,9 @@ function vResult(){
   let facts="";
   if(R.mode==="kysymys")facts=`<div><span>Kaikkien kysymys</span><b>${esc(R.q)}</b></div>${R.chaos?"":`<div><span>Huijarin kysymys</span><b>${esc(R.iq)}</b></div>`}`;
   else facts=R.chaos==="all"?`<div><span>Aihe</span><b>${esc(R.cat)}</b></div>`:`<div><span>Sana</span><b>${esc(R.word)}</b></div>${R.mode==="lahi"&&!R.chaos?`<div><span>Huijarin sana</span><b>${esc(R.iword)}</b></div>`:""}<div><span>Aihe</span><b>${esc(R.cat)}</b></div>`;
-  facts+=`<div><span>${imps.length===1?"Huijari":"Huijarit"}</span><b>${imps.length?esc(imps.map(id=>P(id).name).join(", ")):"Ei ketään"}</b></div>`;
   const showLine=!o.needGuess;
   return `<div class="stage"><p class="verdict">${esc(o.head)}</p>
-  ${showLine?lineup(R.order.map(P),R.imps):`<div class="big"><div class="av">${face(P(R.voted),{disg:true})}</div><p style="font-weight:700;margin:6px 0 0">${esc(o.txt)}</p></div>`}
+  ${showLine?`<div class="big"><p class="muted" style="margin:0">${R.imps.length===1?"Huijari oli":R.imps.length?"Huijarit olivat":"Huijaria ei ollut"}</p>${R.imps.length?`<p class="who">${esc(imps.map(id=>P(id).name).join(", "))}</p>`:""}</div>`:`<div class="big"><p style="font-weight:700;margin:0">${esc(o.txt)}</p></div>`}
   ${o.needGuess?`<p style="color:#fff;text-align:center;margin:0">Kun huijari on sanonut arvauksensa, valitse:</p><div class="btnrow"><button class="btn" data-act="guess" data-v="1">Arvasi oikein</button><button class="btn white" data-act="guess" data-v="0">Arvasi väärin</button></div>`
   :`<div class="panel" style="margin:0"><p style="font-weight:700">${esc(o.txt)}</p><div class="facts">${facts}</div></div><div class="panel" style="margin:0"><h2>Pisteet</h2>${scoreList(R.delta)}</div>
   <div class="btnrow" style="flex-wrap:nowrap"><button class="btn dark" style="flex:2" data-act="start">Uusi kierros</button><button class="btn white" style="flex:1" data-act="setup">Asetukset</button></div>`}
@@ -522,7 +515,7 @@ if("serviceWorker" in navigator&&hosted()){window.addEventListener("load",()=>{n
 function render(){
   if(S.view!=="play"&&tick)stopT();
   const v=S.view,app=document.getElementById("app");
-  app.innerHTML=v==="pass"?vPass():v==="play"?vPlay():v==="peek"?vPeek():v==="vote"?vVote():v==="result"?vResult():vSetup();
+  app.innerHTML=v==="pass"?vPass():v==="play"?vPlay():v==="peek"?vPeek():v==="vote"?vVote():v==="result"?vResult():v==="topics"?vTopics():v==="edit"?vEdit():vSetup();
   const hc=document.getElementById("hold");
   if(hc){
     const on=e=>{e.preventDefault();if(e.pointerId!=null&&hc.setPointerCapture){try{hc.setPointerCapture(e.pointerId)}catch(_){}}hc.classList.add("open");if(S.view==="pass"&&!S.round.seen){S.round.seen=true;const b=document.getElementById("nextb");if(b)b.disabled=false}};
@@ -535,7 +528,9 @@ function render(){
 }
 function act(a,el){
   const st=S.set,R=S.round,id=el.dataset.id,v=el.dataset.v;
-  if(a!=="sreset")confirmKey=null;
+  const ck=a+":"+(id||"");if(confirmKey&&confirmKey!==ck)confirmKey=null;
+  const sure=()=>{if(confirmKey===ck){confirmKey=null;return true}confirmKey=ck;return false};
+  if(S.view==="edit"&&a!=="esave"&&a!=="topics"){const n=document.getElementById("ename"),t=document.getElementById("ewords");if(n&&t)S.draft={name:n.value,text:t.value}}
   switch(a){
     case "rm":S.players=S.players.filter(p=>p.id!==id);delete S.scores[id];break;
     case "mode":st.mode=v;break;
@@ -547,13 +542,25 @@ function act(a,el){
     case "cat":st.cats=st.cats.includes(id)?st.cats.filter(x=>x!==id):st.cats.concat(id);break;
     case "catall":st.cats=allCats().map(c=>c.id);break;
     case "catnone":st.cats=[];break;
-    case "csave":{
-      const nm=document.getElementById("cname").value.trim(),ws=[...new Set(document.getElementById("cwords").value.split(/\n|,/).map(w=>w.trim()).filter(Boolean))];
+    case "topics":S.view="topics";S.ed=null;S.draft=null;break;
+    case "tosetup":S.view="setup";break;
+    case "edit":S.ed=id;S.draft=null;S.view="edit";break;
+    case "esave":{
+      const nm=document.getElementById("ename").value.trim().slice(0,30),ws=[...new Set(document.getElementById("ewords").value.split(/\n|,/).map(w=>w.trim().slice(0,40)).filter(Boolean))];
       if(!nm)return toast("Anna aiheelle nimi.");
       if(ws.length<2)return toast("Kirjoita vähintään kaksi sanaa.");
-      const cid="c"+(++S.seq);S.custom.unshift({id:cid,name:nm.slice(0,30),words:ws.map(w=>w.slice(0,40))});st.cats.push(cid);toast(`Aihe "${nm}" tallennettu ja valittu.`);break}
-    case "cdel":S.custom=S.custom.filter(c=>c.id!==id);st.cats=st.cats.filter(x=>x!==id);delete S.used[id];break;
-    case "sreset":if(confirmKey!=="sreset"){confirmKey="sreset"}else{S.scores={};confirmKey=null;toast("Pisteet nollattu.")}break;
+      if(S.ed==="new"){const cid="c"+(++S.seq);S.custom.unshift({id:cid,name:nm,words:ws});st.cats.push(cid)}
+      else{const own=S.custom.find(k=>k.id===S.ed);
+        if(own){own.name=nm;own.words=ws}
+        else{const base=CATS.find(k=>k[0]===S.ed),ow=origWords(S.ed);if(base&&nm===base[1]&&ws.length===ow.length&&ws.every((w,i)=>w===ow[i]))delete S.edits[S.ed];else S.edits[S.ed]={name:nm,words:ws}}}
+      toast(`Aihe "${nm}" tallennettu.`);S.view="topics";S.ed=null;S.draft=null;break}
+    case "erestore":if(sure()){delete S.edits[S.ed];S.draft=null;toast("Alkuperäiset sanat palautettu.")}break;
+    case "edel":if(sure()){S.custom=S.custom.filter(c=>c.id!==S.ed);st.cats=st.cats.filter(x=>x!==S.ed);delete S.used[S.ed];S.view="topics";S.ed=null;S.draft=null;toast("Aihe poistettu.")}break;
+    case "ureset":
+      if(id==="all"){if(sure()){S.used={};toast("Kaikki sanat ja kysymykset voivat taas tulla.")}}
+      else{delete S.used[id];const c=allCats().find(x=>x.id===id);toast(`Aiheen "${c?c.name:""}" sanat voivat taas tulla.`)}
+      break;
+    case "sreset":if(sure()){S.scores={};toast("Pisteet nollattu.")}break;
     case "install":if(instEv){const ev=instEv;instEv=null;try{ev.prompt();ev.userChoice.then(()=>render()).catch(()=>{})}catch(e){}}break;
     case "insthide":instHide=true;break;
     case "start":return newRound();
@@ -573,7 +580,7 @@ function act(a,el){
     default:return;
   }
   save();render();
-  if(["next","ready","reveal","tovote","setup","quit","peek","toplay","guess"].includes(a))window.scrollTo(0,0);
+  if(["next","ready","reveal","tovote","setup","quit","peek","toplay","guess","topics","tosetup","edit","esave","edel"].includes(a))window.scrollTo(0,0);
 }
 document.addEventListener("click",e=>{const el=e.target.closest("[data-act]");if(!el||el.type==="checkbox"||el.disabled)return;act(el.dataset.act,el)});
 document.addEventListener("change",e=>{const el=e.target;if(el.matches('input[type=checkbox][data-act]'))act(el.dataset.act,el)});
