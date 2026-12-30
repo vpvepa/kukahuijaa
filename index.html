@@ -611,6 +611,23 @@ function vEdit(){
   <div class="bar"><div class="in"><button class="btn white" data-act="topics">Peruuta</button><button class="btn dark" style="flex:2" data-act="esave">Tallenna</button></div></div>`;
 }
 
+/* ---------- Salainen valikko ---------- */
+const SKEY="6c544a351b58b521";
+const isKey=t=>{let a=0xdeadbeef,b=0x41c6ce57;for(const ch of t.toLowerCase()){const x=ch.charCodeAt(0);a=Math.imul(a^x,2654435761);b=Math.imul(b^x,1597334677)}return (a>>>0).toString(16)+(b>>>0).toString(16)===SKEY};
+const rigged=()=>(S.rig||[]).filter(id=>S.players.some(p=>p.id===id)).slice(0,maxImp(S.players.length));
+function vSecret(){
+  const n=S.players.length,mx=maxImp(n),g=rigged();
+  return `<div class="wrap">
+  <div class="top"><div><h1>Salainen valikko</h1><p class="sub">Valitse seuraavan kierroksen huijari.</p></div></div>
+  <section class="panel">${n<3?`<p style="margin:0">Lisää ensin vähintään 3 pelaajaa.</p>`:`<h2>Kuka on huijari?</h2>
+    <div class="vote">${S.players.map(p=>`<button class="vbtn" data-act="rig" data-id="${p.id}" aria-pressed="${g.includes(p.id)}"><span>${esc(p.name)}</span></button>`).join("")}</div>
+    <p class="muted" style="margin:12px 0 0">${g.length?"Valinta koskee vain seuraavaa kierrosta. Jos huijareita on enemmän, loput arvotaan.":"Ei valintaa: huijari arvotaan normaalisti."} Voit valita enintään ${mx}.</p>`}
+  </section>
+  <button class="btn dark wide" data-act="tosetup" style="margin-top:16px">Valmis</button>
+  ${g.length?`<button class="lnk" style="color:#fff" data-act="rigclear">Poista valinta</button>`:""}
+  </div>`;
+}
+
 /* ---------- Näkymät ---------- */
 function vSetup(){
   const st=S.set,n=S.players.length,mx=maxImp(Math.max(n,3)),cats=allCats();
@@ -749,7 +766,8 @@ function newRound(){
   if(st.mode!=="kysymys"&&!cats.length)return toast("Valitse ainakin yksi aihe.");
   const mx=maxImp(n),k=st.rnd?1+rand(mx):Math.min(st.imp,mx);
   let chaos=null;if(st.chaos&&Math.random()<.12)chaos=Math.random()<.5?"all":"none";
-  const mixed=shuffle(ids),imps=chaos==="all"?ids.slice():chaos==="none"?[]:mixed.slice(0,k);
+  const rig=rigged();if(rig.length)chaos=null;S.rig=[];
+  const mixed=rig.concat(shuffle(ids.filter(id=>!rig.includes(id)))),imps=chaos==="all"?ids.slice():chaos==="none"?[]:mixed.slice(0,Math.max(k,rig.length));
   const R={mode:st.mode,order:ids,imps,chaos,idx:0,ready:false,seen:false,content:{},voted:null,guess:null,scored:false,showQ:false,tLeft:st.timer,run:false,pk:null};
   if(st.mode==="kysymys"){
     const u=S.used._q||[];let pool=QS.map((_,i)=>i).filter(i=>!u.includes(i));if(!pool.length){S.used._q=[];pool=QS.map((_,i)=>i)}
@@ -815,7 +833,7 @@ if("serviceWorker" in navigator&&hosted()){window.addEventListener("load",()=>{n
 function render(){
   if(S.view!=="play"&&tick)stopT();
   const v=S.view,app=document.getElementById("app");
-  app.innerHTML=v==="pass"?vPass():v==="play"?vPlay():v==="peek"?vPeek():v==="vote"?vVote():v==="result"?vResult():v==="topics"?vTopics():v==="edit"?vEdit():vSetup();
+  app.innerHTML=v==="pass"?vPass():v==="play"?vPlay():v==="peek"?vPeek():v==="vote"?vVote():v==="result"?vResult():v==="topics"?vTopics():v==="edit"?vEdit():v==="secret"?vSecret():vSetup();
   const hc=document.getElementById("hold");
   if(hc){
     const on=e=>{e.preventDefault();if(e.pointerId!=null&&hc.setPointerCapture){try{hc.setPointerCapture(e.pointerId)}catch(_){}}hc.classList.add("open");if(S.view==="pass"&&!S.round.seen){S.round.seen=true;const b=document.getElementById("nextb");if(b)b.disabled=false}};
@@ -861,6 +879,9 @@ function act(a,el){
       else{delete S.used[id];const c=allCats().find(x=>x.id===id);toast(`Aiheen "${c?c.name:""}" sanat voivat taas tulla.`)}
       break;
     case "sreset":if(sure()){S.scores={};toast("Pisteet nollattu.")}break;
+    case "rig":{const g=rigged(),mx=maxImp(S.players.length);
+      if(g.includes(id))S.rig=g.filter(x=>x!==id);else if(mx===1)S.rig=[id];else if(g.length>=mx)return toast(`Enintään ${mx} huijaria tällä porukalla.`);else S.rig=g.concat(id);break}
+    case "rigclear":S.rig=[];break;
     case "install":if(instEv){const ev=instEv;instEv=null;try{ev.prompt();ev.userChoice.then(()=>render()).catch(()=>{})}catch(e){}}break;
     case "insthide":instHide=true;break;
     case "start":return newRound();
@@ -888,6 +909,7 @@ document.addEventListener("submit",e=>{
   if(e.target.id!=="addf")return;e.preventDefault();
   const inp=document.getElementById("pname"),nm=inp.value.trim().slice(0,18);
   if(!nm)return;
+  if(isKey(nm)){inp.blur();S.view="secret";render();window.scrollTo(0,0);return}
   if(S.players.length>=20)return toast("Enintään 20 pelaajaa.");
   if(S.players.some(p=>p.name.toLowerCase()===nm.toLowerCase()))return toast("Tämä nimi on jo listalla.");
   const pid="p"+(++S.seq);S.players.push({id:pid,name:nm,c:COLORS[S.seq%COLORS.length]});
